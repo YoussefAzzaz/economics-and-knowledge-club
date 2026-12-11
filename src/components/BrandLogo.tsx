@@ -37,7 +37,7 @@ export function BrandLogo({
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden ${dims.box} ${ringClass}`}
     >
       <img
-        src="/logo.png"
+        src={`${import.meta.env.BASE_URL}logo.png`}
         alt={alt}
         width={dims.px}
         height={dims.px}
