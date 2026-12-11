@@ -202,8 +202,16 @@
         "placeholder": "name@example.com…"
       },
       "facultySpeciality": {
-        "label": "الكلية والتخصص",
-        "placeholder": "مثال: كلية العلوم الاقتصادية – إدارة الأعمال…"
+        "label": "الكلية والتخصص (جامعة مصطفى اسطمبولي – معسكر)",
+        "facultyLabel": "الكلية أو المعهد",
+        "facultyPlaceholder": "اختر الكلية أو المعهد…",
+        "specialityLabel": "الشعبة / التخصص",
+        "specialityPlaceholder": "اختر التخصص…",
+        "selectFacultyFirst": "اختر الكلية أولاً…",
+        "otherFacultyOption": "أخرى (خارج القائمة)",
+        "otherSpecialityOption": "تخصص آخر (أدخل يدويًا)",
+        "customFacultyPlaceholder": "اكتب الكلية والتخصص بالكامل…",
+        "customSpecialityPlaceholder": "اكتب اسم تخصصك…"
       },
       "yearLevel": {
         "label": "المستوى الجامعي",

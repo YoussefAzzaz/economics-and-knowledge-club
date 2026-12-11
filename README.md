@@ -47,6 +47,7 @@ All visible copy, links, events, and FAQs are separated from UI components:
 |---|---|
 | Registration form route, leader dashboard route, Apps Script URL, social & Maps URLs | `src/config.ts` |
 | Registration form choice labels & payload types | `src/data/registrationForm.ts` |
+| University of Mascara faculties & specialties dropdown lists | `src/data/mascaraUniversity.ts` |
 | Upcoming events (titles, descriptions, dates, `featured`, access badges, icons) | `src/data/events.ts` |
 | Frequently Asked Questions (AR / FR / EN) | `src/data/faq.ts` |
 | Arabic section headings, paragraphs, form copy, dashboard & navigation labels | `src/locales/ar.json` |

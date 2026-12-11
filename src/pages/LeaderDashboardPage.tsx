@@ -24,6 +24,10 @@ import { HeroBackground } from '../components/HeroBackground';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import type { SupportedLanguage } from '../data/events';
 import {
+  formatFacultySpeciality,
+  getFacultySpecialitySearchText,
+} from '../data/mascaraUniversity';
+import {
   GENDER_OPTIONS,
   ORGANIZE_INTEREST_OPTIONS,
   PREFERRED_ROLE_OPTIONS,
@@ -261,7 +265,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
           row.fullName,
           row.email,
           row.phoneNumber,
-          row.facultySpeciality,
+          getFacultySpecialitySearchText(row.facultySpeciality),
           row.skills,
           row.projectIdea,
         ]
@@ -753,7 +757,8 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                         <div className="min-w-0">
                           <h3 className="truncate text-base font-bold text-navy">{row.fullName}</h3>
                           <p className="mt-0.5 text-xs font-medium text-body">
-                            {row.facultySpeciality} · {formatYearLevel(row.yearLevel, lang)}
+                            {formatFacultySpeciality(row.facultySpeciality, lang)} ·{' '}
+                            {formatYearLevel(row.yearLevel, lang)}
                           </p>
                         </div>
 
@@ -855,8 +860,8 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                             </td>
 
                             <td className="px-4 py-4 align-top">
-                              <p className="max-w-[200px] font-medium text-navy">
-                                {row.facultySpeciality}
+                              <p className="max-w-[230px] font-medium text-navy">
+                                {formatFacultySpeciality(row.facultySpeciality, lang)}
                               </p>
                               <p className="mt-0.5 text-xs text-body">
                                 {formatYearLevel(row.yearLevel, lang)}
@@ -1018,7 +1023,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                     {t('dashboard.modal.facultySpeciality')}
                   </p>
                   <p className="mt-1 text-sm font-bold text-navy">
-                    {selectedRecord.facultySpeciality}
+                    {formatFacultySpeciality(selectedRecord.facultySpeciality, lang)}
                   </p>
                 </div>
 

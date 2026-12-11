@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -12,6 +12,12 @@ import {
 import { BrandLogo } from '../components/BrandLogo';
 import { HeroBackground } from '../components/HeroBackground';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import {
+  MASCARA_FACULTIES,
+  OTHER_OPTION_VALUE,
+  serializeFacultySpeciality,
+  type MascaraSpecialityOption,
+} from '../data/mascaraUniversity';
 import {
   GENDER_OPTIONS,
   ORGANIZE_INTEREST_OPTIONS,
@@ -27,7 +33,12 @@ interface RegisterPageProps {
   onNavigateHome: () => void;
 }
 
-type FormErrors = Partial<Record<keyof RegistrationPayload | 'form', string>>;
+type FormErrors = Partial<
+  Record<
+    keyof RegistrationPayload | 'faculty' | 'speciality' | 'customFacultySpeciality' | 'form',
+    string
+  >
+>;
 
 const INITIAL_FORM: Omit<RegistrationPayload, 'language'> = {
   fullName: '',
@@ -55,10 +66,48 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
 
   const [form, setForm] = useState(INITIAL_FORM);
+  const [selectedFacultyId, setSelectedFacultyId] = useState('');
+  const [selectedSpeciality, setSelectedSpeciality] = useState('');
+  const [customFacultySpeciality, setCustomFacultySpeciality] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
+
+  const selectedFaculty = useMemo(
+    () => MASCARA_FACULTIES.find((faculty) => faculty.id === selectedFacultyId) ?? null,
+    [selectedFacultyId]
+  );
+
+  const groupedSpecialties = useMemo(() => {
+    if (!selectedFaculty) {
+      return {
+        ungrouped: [] as MascaraSpecialityOption[],
+        groups: [] as Array<{ groupName: string; items: MascaraSpecialityOption[] }>,
+      };
+    }
+
+    const ungrouped: MascaraSpecialityOption[] = [];
+    const groups: Array<{ groupName: string; items: MascaraSpecialityOption[] }> = [];
+    const groupMap = new Map<string, MascaraSpecialityOption[]>();
+
+    for (const item of selectedFaculty.specialties) {
+      const groupName = item.group?.[lang];
+      if (!groupName) {
+        ungrouped.push(item);
+      } else {
+        let bucket = groupMap.get(groupName);
+        if (!bucket) {
+          bucket = [];
+          groupMap.set(groupName, bucket);
+          groups.push({ groupName, items: bucket });
+        }
+        bucket.push(item);
+      }
+    }
+
+    return { ungrouped, groups };
+  }, [selectedFaculty, lang]);
 
   useEffect(() => {
     document.title = t('registration.pageTitle');
@@ -113,7 +162,21 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
       next.email = t('registration.errors.invalidEmail');
     }
 
-    if (!form.facultySpeciality.trim()) next.facultySpeciality = reqMsg;
+    if (!selectedFacultyId) {
+      next.faculty = reqMsg;
+    } else if (selectedFacultyId === 'other') {
+      if (!customFacultySpeciality.trim()) {
+        next.customFacultySpeciality = reqMsg;
+      }
+    } else if (!selectedSpeciality) {
+      next.speciality = reqMsg;
+    } else if (
+      selectedSpeciality === OTHER_OPTION_VALUE &&
+      !customFacultySpeciality.trim()
+    ) {
+      next.customFacultySpeciality = reqMsg;
+    }
+
     if (!form.yearLevel) {
       next.yearLevel = reqMsg;
     } else if (form.yearLevel === 'Other' && !form.yearLevelOther.trim()) {
@@ -150,9 +213,21 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
       return;
     }
 
+    const resolvedFacultySpeciality =
+      selectedFacultyId === 'other'
+        ? customFacultySpeciality.trim()
+        : selectedFaculty
+          ? serializeFacultySpeciality(
+              selectedFaculty,
+              selectedSpeciality,
+              customFacultySpeciality
+            )
+          : form.facultySpeciality.trim();
+
     // Fire Google Sheet background submission in parallel without blocking the UI
     submitRegistrationInBackground({
       ...form,
+      facultySpeciality: resolvedFacultySpeciality,
       language: lang,
     });
 
@@ -162,7 +237,31 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
 
   const handleClear = () => {
     setForm(INITIAL_FORM);
+    setSelectedFacultyId('');
+    setSelectedSpeciality('');
+    setCustomFacultySpeciality('');
     setErrors({});
+  };
+
+  const clearAcademicErrors = () => {
+    setErrors((prev) => {
+      if (
+        !prev.faculty &&
+        !prev.speciality &&
+        !prev.customFacultySpeciality &&
+        !prev.facultySpeciality &&
+        !prev.form
+      ) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next.faculty;
+      delete next.speciality;
+      delete next.customFacultySpeciality;
+      delete next.facultySpeciality;
+      delete next.form;
+      return next;
+    });
   };
 
   const inputClass = (hasError: boolean) =>
@@ -421,30 +520,182 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
               </h2>
 
               <div className="mt-6 space-y-5">
-                {/* 6. Faculty + Speciality */}
+                {/* 6. Faculty + Speciality (Mascara Cascading Dropdowns) */}
                 <div>
-                  <label
-                    htmlFor="reg-faculty"
-                    className="mb-1.5 block text-sm font-semibold text-navy"
-                  >
+                  <span className="mb-2 block text-sm font-semibold text-navy">
                     {t('registration.fields.facultySpeciality.label')}{' '}
                     <span className="text-accent">*</span>
-                  </label>
-                  <input
-                    id="reg-faculty"
-                    name="facultySpeciality"
-                    type="text"
-                    required
-                    data-field="facultySpeciality"
-                    value={form.facultySpeciality}
-                    onChange={(e) => setField('facultySpeciality', e.target.value)}
-                    placeholder={t('registration.fields.facultySpeciality.placeholder')}
-                    className={inputClass(Boolean(errors.facultySpeciality))}
-                  />
-                  {errors.facultySpeciality ? (
-                    <p className="mt-1.5 text-xs font-semibold text-navy">
-                      {errors.facultySpeciality}
-                    </p>
+                  </span>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {/* Faculty Select */}
+                    <div>
+                      <label
+                        htmlFor="reg-faculty"
+                        className="mb-1.5 block text-xs font-semibold text-navy-light"
+                      >
+                        {t('registration.fields.facultySpeciality.facultyLabel')}
+                      </label>
+                      <select
+                        id="reg-faculty"
+                        name="faculty"
+                        required
+                        data-field="faculty"
+                        value={selectedFacultyId}
+                        onChange={(e) => {
+                          const nextFacultyId = e.target.value;
+                          setSelectedFacultyId(nextFacultyId);
+                          setSelectedSpeciality('');
+                          setCustomFacultySpeciality('');
+                          setForm((prev) => ({ ...prev, facultySpeciality: '' }));
+                          clearAcademicErrors();
+                        }}
+                        className={`min-h-[48px] w-full rounded-xl border bg-white px-4 py-3 text-sm font-medium text-navy transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base ${
+                          errors.faculty
+                            ? 'border-accent ring-1 ring-accent'
+                            : 'border-navy/15 hover:border-navy-light/40 focus:border-navy-light'
+                        }`}
+                      >
+                        <option value="">
+                          {t('registration.fields.facultySpeciality.facultyPlaceholder')}
+                        </option>
+                        {MASCARA_FACULTIES.map((faculty) => (
+                          <option key={faculty.id} value={faculty.id}>
+                            {faculty.label[lang]}
+                          </option>
+                        ))}
+                        <option value="other">
+                          {t('registration.fields.facultySpeciality.otherFacultyOption')}
+                        </option>
+                      </select>
+                      {errors.faculty ? (
+                        <p className="mt-1.5 text-xs font-semibold text-navy">
+                          {errors.faculty}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {/* Speciality Select (hidden when Faculty = "other") */}
+                    {selectedFacultyId !== 'other' ? (
+                      <div>
+                        <label
+                          htmlFor="reg-speciality"
+                          className="mb-1.5 block text-xs font-semibold text-navy-light"
+                        >
+                          {t('registration.fields.facultySpeciality.specialityLabel')}
+                        </label>
+                        <select
+                          id="reg-speciality"
+                          name="speciality"
+                          required
+                          disabled={!selectedFaculty}
+                          data-field="speciality"
+                          value={selectedSpeciality}
+                          onChange={(e) => {
+                            const nextSpec = e.target.value;
+                            setSelectedSpeciality(nextSpec);
+                            if (nextSpec !== OTHER_OPTION_VALUE) {
+                              setCustomFacultySpeciality('');
+                            }
+                            if (selectedFaculty) {
+                              setField(
+                                'facultySpeciality',
+                                serializeFacultySpeciality(
+                                  selectedFaculty,
+                                  nextSpec,
+                                  nextSpec === OTHER_OPTION_VALUE ? customFacultySpeciality : ''
+                                )
+                              );
+                            }
+                            clearAcademicErrors();
+                          }}
+                          className={`min-h-[48px] w-full rounded-xl border px-4 py-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base ${
+                            !selectedFaculty
+                              ? 'cursor-not-allowed border-navy/10 bg-navy-tint/40 text-body/65'
+                              : errors.speciality
+                                ? 'border-accent bg-white text-navy ring-1 ring-accent'
+                                : 'border-navy/15 bg-white text-navy hover:border-navy-light/40 focus:border-navy-light'
+                          }`}
+                        >
+                          <option value="">
+                            {selectedFaculty
+                              ? t('registration.fields.facultySpeciality.specialityPlaceholder')
+                              : t('registration.fields.facultySpeciality.selectFacultyFirst')}
+                          </option>
+
+                          {groupedSpecialties.ungrouped.map((spec) => (
+                            <option key={spec.value} value={spec.value}>
+                              {spec.label[lang]}
+                            </option>
+                          ))}
+
+                          {groupedSpecialties.groups.map((grp) => (
+                            <optgroup key={grp.groupName} label={grp.groupName}>
+                              {grp.items.map((spec) => (
+                                <option key={spec.value} value={spec.value}>
+                                  {spec.label[lang]}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+
+                          {selectedFaculty ? (
+                            <option value={OTHER_OPTION_VALUE}>
+                              {t('registration.fields.facultySpeciality.otherSpecialityOption')}
+                            </option>
+                          ) : null}
+                        </select>
+                        {errors.speciality ? (
+                          <p className="mt-1.5 text-xs font-semibold text-navy">
+                            {errors.speciality}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Custom text input if Faculty = "other" OR Speciality = "Other" */}
+                  {selectedFacultyId === 'other' || selectedSpeciality === OTHER_OPTION_VALUE ? (
+                    <div className="mt-3">
+                      <label htmlFor="reg-custom-faculty" className="sr-only">
+                        {t('registration.fields.facultySpeciality.label')}
+                      </label>
+                      <input
+                        id="reg-custom-faculty"
+                        type="text"
+                        required
+                        data-field="customFacultySpeciality"
+                        value={customFacultySpeciality}
+                        onChange={(e) => {
+                          const nextCustom = e.target.value;
+                          setCustomFacultySpeciality(nextCustom);
+                          if (selectedFacultyId === 'other') {
+                            setField('facultySpeciality', nextCustom);
+                          } else if (selectedFaculty) {
+                            setField(
+                              'facultySpeciality',
+                              serializeFacultySpeciality(
+                                selectedFaculty,
+                                OTHER_OPTION_VALUE,
+                                nextCustom
+                              )
+                            );
+                          }
+                          clearAcademicErrors();
+                        }}
+                        placeholder={
+                          selectedFacultyId === 'other'
+                            ? t('registration.fields.facultySpeciality.customFacultyPlaceholder')
+                            : t('registration.fields.facultySpeciality.customSpecialityPlaceholder')
+                        }
+                        className={inputClass(Boolean(errors.customFacultySpeciality))}
+                      />
+                      {errors.customFacultySpeciality ? (
+                        <p className="mt-1.5 text-xs font-semibold text-navy">
+                          {errors.customFacultySpeciality}
+                        </p>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
 

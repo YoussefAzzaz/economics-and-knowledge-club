@@ -202,8 +202,16 @@
         "placeholder": "nom@exemple.com…"
       },
       "facultySpeciality": {
-        "label": "Faculté + Spécialité",
-        "placeholder": "Ex. : Sciences Économiques – Management…"
+        "label": "Faculté et spécialité (Université Mustapha Stambouli – Mascara)",
+        "facultyLabel": "Faculté / Structure",
+        "facultyPlaceholder": "Sélectionnez votre faculté…",
+        "specialityLabel": "Filière / Spécialité",
+        "specialityPlaceholder": "Sélectionnez votre spécialité…",
+        "selectFacultyFirst": "Choisissez d’abord la faculté…",
+        "otherFacultyOption": "Autre (hors liste)",
+        "otherSpecialityOption": "Autre spécialité (saisie libre)",
+        "customFacultyPlaceholder": "Indiquez votre faculté et spécialité…",
+        "customSpecialityPlaceholder": "Précisez votre spécialité…"
       },
       "yearLevel": {
         "label": "Niveau universitaire",

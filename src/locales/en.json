@@ -202,8 +202,16 @@
         "placeholder": "name@example.com…"
       },
       "facultySpeciality": {
-        "label": "Faculty + Speciality",
-        "placeholder": "e.g. Faculty of Economics – Management…"
+        "label": "Faculty & Speciality (Mustapha Stambouli University – Mascara)",
+        "facultyLabel": "Faculty / Annex",
+        "facultyPlaceholder": "Select your faculty…",
+        "specialityLabel": "Department / Speciality",
+        "specialityPlaceholder": "Select your speciality…",
+        "selectFacultyFirst": "Select a faculty first…",
+        "otherFacultyOption": "Other (not listed)",
+        "otherSpecialityOption": "Other speciality (specify manually)",
+        "customFacultyPlaceholder": "Enter your faculty and speciality…",
+        "customSpecialityPlaceholder": "Enter your speciality…"
       },
       "yearLevel": {
         "label": "University year level",
