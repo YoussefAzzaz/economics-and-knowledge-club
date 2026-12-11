@@ -90,7 +90,7 @@ All "Join us" buttons and the Join QR code route students to **`/register`** (th
    *(While `appsScriptUrl` is empty, `/register` and `/leader-portal` run in browser-local preview mode so you can test all flows locally without hitting Google Sheets.)*
 5. **View submissions in the Leader Dashboard:**
    - Open **`https://your-site.vercel.app/leader-portal`**.
-   - Enter your `LEADER_PASSCODE` to load total submission counts, search/filter applicants, inspect full answers, and export filtered results to UTF-8 CSV.
+   - Enter your `LEADER_PASSCODE` to load submission counts, approve or refuse applicants (`Awaiting Approval`, `Accepted`, `Refused`), paginate 5-per-page, filter, inspect full answers, and export filtered results to an Excel workbook (`.xlsx`).
    - Because this repository is public, never store your real production `LEADER_PASSCODE` inside `src/`.
 
 ---

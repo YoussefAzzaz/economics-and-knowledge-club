@@ -2,27 +2,29 @@
  * Economics & Knowledge Club (EKC) — Google Sheets Registration Backend
  *
  * Setup steps:
- * 1. Open your Google Sheet (you can use the Sheet already linked to your old Google Form, or a blank new Sheet).
+ * 1. Open your Google Sheet (the Sheet linked to your form, or a blank Sheet).
  * 2. Click Extensions -> Apps Script.
- * 3. Paste this entire file into Code.gs (replacing any default code).
+ * 3. Paste this entire file into Code.gs (replacing any previous code).
  * 4. Change LEADER_PASSCODE below to your own private secret passcode for the club leader.
- * 5. Click Deploy -> New deployment -> Web app:
- *      - Description: EKC Registration API
+ * 5. Click Deploy -> Manage deployments -> Edit (or New deployment -> Web app):
  *      - Execute as: Me
  *      - Who has access: Anyone
- * 6. Authorize the script when prompted and copy the Web App URL (ending in /exec).
- * 7. Paste that URL into src/config.ts -> SITE_CONFIG.googleSheets.appsScriptUrl.
+ * 6. Authorize the script if prompted and make sure src/config.ts points to the deployed /exec URL.
  */
 
-// IMPORTANT: Replace this with your own secret passcode before deploying!
+// IMPORTANT: Keep your real secret passcode ONLY inside Google Apps Script, never in public GitHub code.
 const LEADER_PASSCODE = 'EKC-MASCARA-2026';
 
 // Optional: set a specific sheet tab name, or leave empty ('') to use the first tab in the spreadsheet.
 const TARGET_SHEET_NAME = '';
 
-// Canonical column headers matching the club's Google Form structure
+const DEFAULT_STATUS = 'Awaiting Approval';
+const VALID_STATUSES = ['Awaiting Approval', 'Accepted', 'Refused'];
+
+// Canonical column headers matching the club's Google Form structure + Status tracking
 const FORM_HEADERS = [
   'Timestamp',
+  'Status',
   'Full Name',
   'Gender',
   'Date of birth',
@@ -49,6 +51,13 @@ function getTargetSheet_() {
   return ss.getSheets()[0];
 }
 
+function normalizeHeaderKey_(header) {
+  return String(header || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function ensureHeaders_(sheet) {
   const lastRow = sheet.getLastRow();
   if (lastRow === 0) {
@@ -62,16 +71,44 @@ function ensureHeaders_(sheet) {
     sheet.setFrozenRows(1);
     return FORM_HEADERS;
   }
-  return sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+
+  var existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
     return String(h || '').trim();
   });
+
+  // Automatically append Status column if migrating an existing Google Form sheet
+  var hasStatus = existing.some(function (h) {
+    return normalizeHeaderKey_(h) === 'status';
+  });
+  if (!hasStatus) {
+    var nextCol = existing.length + 1;
+    sheet.getRange(1, nextCol).setValue('Status');
+    existing.push('Status');
+  }
+
+  return existing;
 }
 
-function normalizeHeaderKey_(header) {
-  return String(header || '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
+function findStatusColumnIndex_(sheet) {
+  const headers = ensureHeaders_(sheet);
+  for (var i = 0; i < headers.length; i++) {
+    if (normalizeHeaderKey_(headers[i]) === 'status') {
+      return { colIndex: i + 1, headers: headers };
+    }
+  }
+  const appendedCol = headers.length + 1;
+  sheet.getRange(1, appendedCol).setValue('Status');
+  headers.push('Status');
+  return { colIndex: appendedCol, headers: headers };
+}
+
+function normalizeStatus_(raw) {
+  var val = String(raw || '')
+    .trim()
+    .toLowerCase();
+  if (val === 'accepted' || val === 'approved') return 'Accepted';
+  if (val === 'refused' || val === 'rejected') return 'Refused';
+  return DEFAULT_STATUS;
 }
 
 function jsonResponse_(payload) {
@@ -105,6 +142,7 @@ function doPost(e) {
 
     const valueByNormalizedHeader = {};
     valueByNormalizedHeader['timestamp'] = new Date();
+    valueByNormalizedHeader['status'] = DEFAULT_STATUS;
     valueByNormalizedHeader['full name'] = String(body.fullName || '').trim();
     valueByNormalizedHeader['gender'] = String(body.gender || '').trim();
     valueByNormalizedHeader['date of birth'] = String(body.dateOfBirth || '').trim();
@@ -157,7 +195,7 @@ function doPost(e) {
 }
 
 /**
- * Handles Leader Dashboard read requests (authenticated via ?key=LEADER_PASSCODE).
+ * Handles Leader Dashboard read & status-update requests (authenticated via ?key=LEADER_PASSCODE).
  */
 function doGet(e) {
   const params = (e && e.parameter) || {};
@@ -168,6 +206,59 @@ function doGet(e) {
       ok: false,
       error: 'UNAUTHORIZED',
     });
+  }
+
+  // Update applicant Status cell directly in the Sheet
+  if (params.action === 'updateStatus') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+
+    try {
+      const nextStatus = normalizeStatus_(params.status);
+      if (VALID_STATUSES.indexOf(nextStatus) === -1) {
+        return jsonResponse_({ ok: false, error: 'INVALID_STATUS' });
+      }
+
+      const rowNum = parseInt(String(params.rowNumber || '0'), 10);
+      const sheet = getTargetSheet_();
+      const lastRow = sheet.getLastRow();
+      if (!rowNum || rowNum < 2 || rowNum > lastRow) {
+        return jsonResponse_({ ok: false, error: 'ROW_NOT_FOUND' });
+      }
+
+      const statusInfo = findStatusColumnIndex_(sheet);
+      const headers = statusInfo.headers.map(normalizeHeaderKey_);
+      const rowValues = sheet.getRange(rowNum, 1, 1, headers.length).getValues()[0];
+
+      // Optional email guard ensures row identity matches if rows were edited externally
+      const expectedEmail = String(params.email || '')
+        .trim()
+        .toLowerCase();
+      const emailIdx = headers.indexOf('email');
+      if (expectedEmail && emailIdx !== -1) {
+        const cellEmail = String(rowValues[emailIdx] || '')
+          .trim()
+          .toLowerCase();
+        if (cellEmail !== expectedEmail) {
+          return jsonResponse_({ ok: false, error: 'ROW_MISMATCH' });
+        }
+      }
+
+      sheet.getRange(rowNum, statusInfo.colIndex).setValue(nextStatus);
+
+      return jsonResponse_({
+        ok: true,
+        rowNumber: rowNum,
+        status: nextStatus,
+      });
+    } catch (err) {
+      return jsonResponse_({
+        ok: false,
+        error: String(err && err.message ? err.message : err),
+      });
+    } finally {
+      lock.releaseLock();
+    }
   }
 
   try {
@@ -183,7 +274,9 @@ function doGet(e) {
       });
     }
 
-    const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+    const ensuredHeaders = ensureHeaders_(sheet);
+    const colCount = Math.max(lastCol, ensuredHeaders.length);
+    const values = sheet.getRange(1, 1, lastRow, colCount).getValues();
     const headers = values[0].map(normalizeHeaderKey_);
 
     function pick(rowObj, candidates) {
@@ -231,10 +324,13 @@ function doGet(e) {
             .filter(Boolean)
         : [];
 
+      var rawStatus = pick(map, ['status']);
+
       submissions.push({
         id: 'row-' + (r + 1),
         rowNumber: r + 1,
         timestamp: timestampIso,
+        status: normalizeStatus_(rawStatus),
         fullName: String(pick(map, ['full name']) || ''),
         gender: String(pick(map, ['gender']) || ''),
         dateOfBirth: dobFormatted,
@@ -267,7 +363,7 @@ function doGet(e) {
       });
     }
 
-    // Return newest submissions first
+    // Newest submissions first, with Awaiting Approval ordered ahead of Accepted / Refused
     submissions.reverse();
 
     return jsonResponse_({

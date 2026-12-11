@@ -191,7 +191,10 @@
         "label": "Gender"
       },
       "dateOfBirth": {
-        "label": "Date of birth"
+        "label": "Date of birth",
+        "placeholder": "DD/MM/YYYY",
+        "formatHint": "Format: DD/MM/YYYY (e.g. 15/05/2003)",
+        "pickDate": "Pick from calendar"
       },
       "phoneNumber": {
         "label": "Phone Number",
@@ -249,6 +252,7 @@
     "errors": {
       "required": "This field is required",
       "invalidEmail": "Please enter a valid email address",
+      "invalidDate": "Enter a valid date in DD/MM/YYYY format (e.g. 15/05/2003)",
       "selectOne": "Please select at least one option",
       "fixBeforeSubmit": "Please review the required fields highlighted above before submitting."
     },
@@ -281,14 +285,32 @@
     "actions": {
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
-      "exportCsv": "Export CSV",
+      "exportExcel": "Export Excel",
       "lock": "Sign Out"
     },
     "stats": {
       "total": "Total Submissions",
-      "organizers": "Event Volunteers",
-      "projectIdeas": "With Project Ideas",
-      "latest": "Latest Submission"
+      "awaiting": "Awaiting Approval",
+      "accepted": "Accepted",
+      "refused": "Refused"
+    },
+    "status": {
+      "all": "All",
+      "awaiting": "Awaiting Approval",
+      "accepted": "Accepted",
+      "refused": "Refused",
+      "acceptBtn": "Accept",
+      "refuseBtn": "Refuse",
+      "resetBtn": "Move to Awaiting",
+      "saving": "Saving…",
+      "updateFailed": "Could not update status in Google Sheets.",
+      "redeployRequired": "To save Accept / Refuse decisions directly to Google Sheets, paste the updated google-apps-script/Code.gs into Apps Script and deploy a new version."
+    },
+    "pagination": {
+      "range": "Showing {{start}}–{{end}} of {{total}}",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{totalPages}}"
     },
     "filters": {
       "searchPlaceholder": "Search by name, email, phone, faculty, or skills…",
@@ -304,6 +326,7 @@
       "contact": "Contact",
       "roles": "Preferred Roles",
       "organize": "Organizing",
+      "status": "Status",
       "date": "Submitted",
       "details": "Details",
       "view": "View",
@@ -312,6 +335,7 @@
     "modal": {
       "title": "Applicant Details",
       "close": "Close",
+      "status": "Application Status",
       "submittedAt": "Submitted At",
       "gender": "Gender",
       "dateOfBirth": "Date of birth",

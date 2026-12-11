@@ -1,5 +1,10 @@
 import { SITE_CONFIG } from '../config';
-import type { RegistrationPayload, SubmissionRecord } from '../data/registrationForm';
+import {
+  normalizeApplicationStatus,
+  type ApplicationStatus,
+  type RegistrationPayload,
+  type SubmissionRecord,
+} from '../data/registrationForm';
 
 const LOCAL_SUBMISSIONS_KEY = 'ekc_local_submissions_v1';
 const PENDING_SYNC_KEY = 'ekc_pending_sync_v1';
@@ -13,7 +18,11 @@ function readLocalList(key: string): SubmissionRecord[] {
     const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((row) => ({
+      ...row,
+      status: normalizeApplicationStatus(row?.status),
+    }));
   } catch {
     return [];
   }
@@ -37,6 +46,7 @@ function toLocalRecord(payload: RegistrationPayload, existingCount: number): Sub
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     rowNumber: existingCount + 2,
     timestamp: new Date().toISOString(),
+    status: 'Awaiting Approval',
     fullName: payload.fullName.trim(),
     gender: payload.gender,
     dateOfBirth: payload.dateOfBirth,
@@ -137,10 +147,81 @@ export async function fetchLeaderSubmissions(passcode: string): Promise<LeaderFe
     throw new Error(data.error || 'REQUEST_FAILED');
   }
 
-  const submissions = Array.isArray(data.submissions) ? data.submissions : [];
+  const submissions = (Array.isArray(data.submissions) ? data.submissions : []).map((row) => ({
+    ...row,
+    status: normalizeApplicationStatus(row?.status),
+  }));
   return {
     mode: 'live',
     total: typeof data.total === 'number' ? data.total : submissions.length,
     submissions,
   };
+}
+
+export class StatusScriptUpdateRequiredError extends Error {
+  constructor() {
+    super('SCRIPT_REDEPLOY_REQUIRED');
+    this.name = 'StatusScriptUpdateRequiredError';
+  }
+}
+
+export async function updateSubmissionStatus(params: {
+  passcode: string;
+  record: SubmissionRecord;
+  nextStatus: ApplicationStatus;
+}): Promise<ApplicationStatus> {
+  const { passcode, record, nextStatus } = params;
+  const endpoint = SITE_CONFIG.googleSheets.appsScriptUrl.trim();
+  const cleanKey = passcode.trim();
+
+  if (!endpoint) {
+    const localRows = readLocalList(LOCAL_SUBMISSIONS_KEY);
+    const updated = localRows.map((row) =>
+      row.id === record.id ? { ...row, status: nextStatus } : row
+    );
+    writeLocalList(LOCAL_SUBMISSIONS_KEY, updated);
+    return nextStatus;
+  }
+
+  if (!cleanKey) {
+    throw new LeaderAuthError();
+  }
+
+  const query = new URLSearchParams({
+    action: 'updateStatus',
+    key: cleanKey,
+    rowNumber: String(record.rowNumber),
+    email: record.email,
+    status: nextStatus,
+    _: String(Date.now()),
+  });
+
+  const response = await fetch(`${endpoint}?${query.toString()}`, {
+    method: 'GET',
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    ok?: boolean;
+    error?: string;
+    status?: string;
+    submissions?: unknown[];
+  };
+
+  // Detect older Code.gs deployment that ignored ?action=updateStatus and returned { total, submissions }
+  if (Array.isArray(data.submissions)) {
+    throw new StatusScriptUpdateRequiredError();
+  }
+
+  if (!data.ok) {
+    if (data.error === 'UNAUTHORIZED') {
+      throw new LeaderAuthError();
+    }
+    throw new Error(data.error || 'STATUS_UPDATE_FAILED');
+  }
+
+  return normalizeApplicationStatus(data.status || nextStatus);
 }

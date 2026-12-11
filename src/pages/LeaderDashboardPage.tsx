@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
+import writeXlsxFile, { type Row } from 'write-excel-file/browser';
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarCheck,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Download,
   Eye,
   EyeOff,
   FileSpreadsheet,
   KeyRound,
-  Lightbulb,
   Lock,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { HeroBackground } from '../components/HeroBackground';
@@ -28,56 +33,42 @@ import {
   getFacultySpecialitySearchText,
 } from '../data/mascaraUniversity';
 import {
+  APPLICATION_STATUS_OPTIONS,
   GENDER_OPTIONS,
   ORGANIZE_INTEREST_OPTIONS,
   PREFERRED_ROLE_OPTIONS,
   YEAR_LEVEL_OPTIONS,
   YES_NO_OPTIONS,
+  type ApplicationStatus,
   type FormChoiceOption,
   type SubmissionRecord,
 } from '../data/registrationForm';
 import {
   LeaderAuthError,
+  StatusScriptUpdateRequiredError,
   fetchLeaderSubmissions,
   isAppsScriptConfigured,
+  updateSubmissionStatus,
 } from '../services/registrationApi';
 
 interface LeaderDashboardPageProps {
   onNavigateHome: () => void;
 }
 
+type StatusFilterValue = 'all' | ApplicationStatus;
+
 const LEADER_SESSION_KEY = 'ekc_leader_key';
+const PAGE_SIZE = 5;
 
-const EMPTY_PROJECT_MARKERS = new Set([
-  '',
-  'none',
-  'no',
-  'n/a',
-  'na',
-  'nil',
-  'nothing',
-  'non',
-  'aucun',
-  'aucune',
-  'rien',
-  'لا',
-  'لا يوجد',
-  'لا شيئ',
-  'لا شيء',
-  'بدون',
-  'مافيش',
-  '-',
-  '—',
-]);
-
-function hasMeaningfulProjectIdea(raw: string): boolean {
-  const normalized = raw.trim().toLowerCase().replace(/[.!؟?،]+$/g, '');
-  return !EMPTY_PROJECT_MARKERS.has(normalized);
-}
+const STATUS_SORT_ORDER: Record<ApplicationStatus, number> = {
+  'Awaiting Approval': 0,
+  Accepted: 1,
+  Refused: 2,
+};
 
 function translateChoiceValue(
   value: string,
-  options: FormChoiceOption[],
+  options: Array<{ value: string; label: Record<SupportedLanguage, string> }>,
   lang: SupportedLanguage
 ): string {
   const match = options.find((opt) => opt.value.toLowerCase() === value.trim().toLowerCase());
@@ -87,10 +78,10 @@ function translateChoiceValue(
 function formatYearLevel(value: string, lang: SupportedLanguage): string {
   if (value.startsWith('Other:')) {
     const detail = value.slice('Other:'.length).trim();
-    const otherLabel = translateChoiceValue('Other', YEAR_LEVEL_OPTIONS, lang);
+    const otherLabel = translateChoiceValue('Other', YEAR_LEVEL_OPTIONS as FormChoiceOption[], lang);
     return detail ? `${otherLabel}: ${detail}` : otherLabel;
   }
-  return translateChoiceValue(value, YEAR_LEVEL_OPTIONS, lang);
+  return translateChoiceValue(value, YEAR_LEVEL_OPTIONS as FormChoiceOption[], lang);
 }
 
 function formatDateTime(iso: string, lang: SupportedLanguage): string {
@@ -119,16 +110,14 @@ function formatShortDate(iso: string, lang: SupportedLanguage): string {
   }).format(parsed);
 }
 
-function csvCell(value: string): string {
-  return `"${value.replace(/"/g, '""')}"`;
-}
-
 export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps) {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const lang = ((i18n.resolvedLanguage as SupportedLanguage) || 'ar') as SupportedLanguage;
   const isRtl = lang === 'ar';
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+  const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = isRtl ? ChevronLeft : ChevronRight;
 
   const [passcodeInput, setPasscodeInput] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
@@ -143,6 +132,9 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
   const [unlocked, setUnlocked] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [savingRowId, setSavingRowId] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [dataMode, setDataMode] = useState<'live' | 'local'>(
     isAppsScriptConfigured() ? 'live' : 'local'
@@ -150,10 +142,12 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
   const [totalCount, setTotalCount] = useState(0);
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
 
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [yearFilter, setYearFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [organizeFilter, setOrganizeFilter] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedRecord, setSelectedRecord] = useState<SubmissionRecord | null>(null);
 
   useEffect(() => {
@@ -168,6 +162,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
         setVerifying(true);
       }
       setAuthError(null);
+      setActionNotice(null);
 
       try {
         const result = await fetchLeaderSubmissions(keyToUse);
@@ -222,6 +217,11 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [selectedRecord]);
 
+  // Reset pagination when any filter or tab changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchQuery, yearFilter, roleFilter, organizeFilter]);
+
   const handleUnlockSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = passcodeInput.trim();
@@ -244,9 +244,11 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
     setSubmissions([]);
     setSelectedRecord(null);
     setAuthError(null);
+    setActionNotice(null);
   };
 
   const handleClearFilters = () => {
+    setStatusFilter('all');
     setSearchQuery('');
     setYearFilter('');
     setRoleFilter('');
@@ -254,12 +256,29 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
   };
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || yearFilter || roleFilter || organizeFilter
+    statusFilter !== 'all' || searchQuery.trim() || yearFilter || roleFilter || organizeFilter
   );
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<ApplicationStatus, number> = {
+      'Awaiting Approval': 0,
+      Accepted: 0,
+      Refused: 0,
+    };
+    for (const row of submissions) {
+      counts[row.status] += 1;
+    }
+    return counts;
+  }, [submissions]);
 
   const filteredSubmissions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return submissions.filter((row) => {
+
+    const matching = submissions.filter((row) => {
+      if (statusFilter !== 'all' && row.status !== statusFilter) {
+        return false;
+      }
+
       if (q) {
         const haystack = [
           row.fullName,
@@ -276,10 +295,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
 
       if (yearFilter) {
         if (yearFilter === 'Other') {
-          if (
-            row.yearLevel !== 'Other' &&
-            !row.yearLevel.startsWith('Other:')
-          ) {
+          if (row.yearLevel !== 'Other' && !row.yearLevel.startsWith('Other:')) {
             return false;
           }
         } else if (row.yearLevel !== yearFilter) {
@@ -300,89 +316,260 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
 
       return true;
     });
-  }, [submissions, searchQuery, yearFilter, roleFilter, organizeFilter]);
 
-  const organizersCount = useMemo(
-    () => submissions.filter((row) => row.helpOrganize === 'Yes').length,
-    [submissions]
-  );
+    // Always place Awaiting Approval first in the list, preserving newest-first order within each status
+    return [...matching].sort(
+      (a, b) => STATUS_SORT_ORDER[a.status] - STATUS_SORT_ORDER[b.status]
+    );
+  }, [submissions, statusFilter, searchQuery, yearFilter, roleFilter, organizeFilter]);
 
-  const projectIdeasCount = useMemo(
-    () => submissions.filter((row) => hasMeaningfulProjectIdea(row.projectIdea)).length,
-    [submissions]
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
 
-  const latestTimestamp = submissions[0]?.timestamp ?? '';
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
-  const handleExportCsv = () => {
-    const sourceRows = filteredSubmissions;
-    const headers = [
-      'Timestamp',
-      'Full Name',
-      'Gender',
-      'Date of Birth',
-      'Phone Number',
-      'Email',
-      'Faculty + Speciality',
-      'University Year Level',
-      'Skills / Talents',
-      'Project Idea',
-      'Previous Club Membership',
-      'Previous Experience',
-      'Help Organize Events',
-      'Preferred Roles',
-      'Thoughts / Questions',
-      'Language',
-    ];
+  const paginatedSubmissions = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredSubmissions.slice(start, start + PAGE_SIZE);
+  }, [filteredSubmissions, safePage]);
 
-    const lines = [
-      headers.map(csvCell).join(','),
-      ...sourceRows.map((r) =>
-        [
-          r.timestamp,
+  const rangeStart = filteredSubmissions.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, filteredSubmissions.length);
+
+  const handleChangeStatus = async (record: SubmissionRecord, nextStatus: ApplicationStatus) => {
+    if (savingRowId || record.status === nextStatus) return;
+
+    setSavingRowId(record.id);
+    setActionNotice(null);
+
+    const prevStatus = record.status;
+    // Optimistically update local view
+    setSubmissions((prev) =>
+      prev.map((row) => (row.id === record.id ? { ...row, status: nextStatus } : row))
+    );
+    setSelectedRecord((prev) =>
+      prev && prev.id === record.id ? { ...prev, status: nextStatus } : prev
+    );
+
+    try {
+      const confirmedStatus = await updateSubmissionStatus({
+        passcode: activeKey,
+        record,
+        nextStatus,
+      });
+
+      setSubmissions((prev) =>
+        prev.map((row) => (row.id === record.id ? { ...row, status: confirmedStatus } : row))
+      );
+      setSelectedRecord((prev) =>
+        prev && prev.id === record.id ? { ...prev, status: confirmedStatus } : prev
+      );
+    } catch (err) {
+      // Revert optimistic state on error
+      setSubmissions((prev) =>
+        prev.map((row) => (row.id === record.id ? { ...row, status: prevStatus } : row))
+      );
+      setSelectedRecord((prev) =>
+        prev && prev.id === record.id ? { ...prev, status: prevStatus } : prev
+      );
+
+      if (err instanceof LeaderAuthError) {
+        setAuthError(t('dashboard.login.invalidPasscode'));
+        setUnlocked(false);
+      } else if (err instanceof StatusScriptUpdateRequiredError) {
+        setActionNotice(t('dashboard.status.redeployRequired'));
+      } else {
+        setActionNotice(t('dashboard.status.updateFailed'));
+      }
+    } finally {
+      setSavingRowId(null);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    if (filteredSubmissions.length === 0 || exporting) return;
+    setExporting(true);
+
+    try {
+      const headerTitles = [
+        'Status',
+        'Timestamp',
+        'Full Name',
+        'Gender',
+        'Date of Birth',
+        'Phone Number',
+        'Email',
+        'Faculty + Speciality',
+        'University Year Level',
+        'Skills / Talents',
+        'Project Idea',
+        'Previous Club Membership',
+        'Previous Experience',
+        'Help Organize Events',
+        'Preferred Roles',
+        'Thoughts / Questions',
+        'Language',
+      ];
+
+      const headerRow: Row = headerTitles.map((title) => ({
+        value: title,
+        type: String,
+        fontWeight: 'bold' as const,
+        backgroundColor: '#0C3165',
+        color: '#FFFFFF',
+      }));
+
+      const dataRows: Row[] = filteredSubmissions.map((r) => {
+        const localizedStatus = translateChoiceValue(r.status, APPLICATION_STATUS_OPTIONS, lang);
+        const localizedFaculty = formatFacultySpeciality(r.facultySpeciality, lang);
+        const localizedYear = formatYearLevel(r.yearLevel, lang);
+        const localizedRoles = r.preferredRoles
+          .map((role) => translateChoiceValue(role, PREFERRED_ROLE_OPTIONS, lang))
+          .join(', ');
+
+        const cells = [
+          localizedStatus,
+          formatDateTime(r.timestamp, lang),
           r.fullName,
-          r.gender,
+          translateChoiceValue(r.gender, GENDER_OPTIONS, lang),
           r.dateOfBirth,
           r.phoneNumber,
           r.email,
-          r.facultySpeciality,
-          r.yearLevel,
+          localizedFaculty,
+          localizedYear,
           r.skills,
           r.projectIdea,
-          r.previousClub,
+          translateChoiceValue(r.previousClub, YES_NO_OPTIONS, lang),
           r.previousExperience,
-          r.helpOrganize,
-          r.preferredRoles.join('; '),
+          translateChoiceValue(r.helpOrganize, ORGANIZE_INTEREST_OPTIONS, lang),
+          localizedRoles,
           r.thoughts,
           r.language,
-        ]
-          .map((v) => csvCell(String(v ?? '')))
-          .join(',')
-      ),
-    ];
+        ];
 
-    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = `ekc-submissions-${dateStamp}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+        return cells.map((val) => ({
+          value: String(val ?? ''),
+          type: String,
+        }));
+      });
+
+      const columns = [
+        { width: 20 }, // Status
+        { width: 22 }, // Timestamp
+        { width: 24 }, // Full Name
+        { width: 12 }, // Gender
+        { width: 14 }, // DOB
+        { width: 16 }, // Phone
+        { width: 28 }, // Email
+        { width: 40 }, // Faculty + Speciality
+        { width: 20 }, // Year Level
+        { width: 32 }, // Skills
+        { width: 34 }, // Project Idea
+        { width: 16 }, // Previous Club
+        { width: 28 }, // Previous Experience
+        { width: 16 }, // Help Organize
+        { width: 34 }, // Preferred Roles
+        { width: 30 }, // Thoughts
+        { width: 12 }, // Language
+      ];
+
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      await writeXlsxFile([headerRow, ...dataRows], {
+        sheet: 'EKC Submissions',
+        columns,
+        stickyRowsCount: 1,
+        rightToLeft: isRtl,
+      }).toFile(`ekc-submissions-${dateStamp}.xlsx`);
+    } catch {
+      setActionNotice(t('dashboard.status.updateFailed'));
+    } finally {
+      setExporting(false);
+    }
   };
 
   const organizeBadgeClass = (value: string) => {
     if (value === 'Yes') {
-      return 'bg-accent text-navy font-bold';
+      return 'bg-accent/25 text-navy font-bold';
     }
     if (value === 'Maybe') {
       return 'border border-navy/15 bg-navy-tint text-navy font-semibold';
     }
     return 'border border-navy/15 bg-white text-body font-medium';
+  };
+
+  const statusBadgeClass = (status: ApplicationStatus) => {
+    if (status === 'Awaiting Approval') {
+      return 'bg-accent text-navy font-bold';
+    }
+    if (status === 'Accepted') {
+      return 'bg-navy text-white font-bold';
+    }
+    return 'border border-navy/25 bg-navy-tint/80 text-body font-semibold';
+  };
+
+  const statusTabCounts: Record<StatusFilterValue, number> = {
+    all: submissions.length,
+    'Awaiting Approval': statusCounts['Awaiting Approval'],
+    Accepted: statusCounts.Accepted,
+    Refused: statusCounts.Refused,
+  };
+
+  const statusTabItems: Array<{ value: StatusFilterValue; label: string }> = [
+    { value: 'all', label: t('dashboard.status.all') },
+    { value: 'Awaiting Approval', label: t('dashboard.status.awaiting') },
+    { value: 'Accepted', label: t('dashboard.status.accepted') },
+    { value: 'Refused', label: t('dashboard.status.refused') },
+  ];
+
+  const renderStatusActions = (record: SubmissionRecord, compact = false) => {
+    const busy = savingRowId === record.id;
+    const btnPadding = compact ? 'min-h-[34px] px-2.5 py-1 text-xs' : 'min-h-[42px] px-4 py-2 text-sm';
+
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {record.status !== 'Accepted' ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleChangeStatus(record, 'Accepted')}
+            className={`inline-flex items-center gap-1 rounded-xl bg-navy font-bold text-white transition-colors duration-150 hover:bg-navy-light disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${btnPadding}`}
+          >
+            <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            <span>{busy ? t('dashboard.status.saving') : t('dashboard.status.acceptBtn')}</span>
+          </button>
+        ) : null}
+
+        {record.status !== 'Refused' ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleChangeStatus(record, 'Refused')}
+            className={`inline-flex items-center gap-1 rounded-xl border border-navy/20 bg-white font-semibold text-body transition-colors duration-150 hover:bg-navy-tint disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${btnPadding}`}
+          >
+            <X className="h-3.5 w-3.5 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+            <span>{t('dashboard.status.refuseBtn')}</span>
+          </button>
+        ) : null}
+
+        {record.status !== 'Awaiting Approval' ? (
+          <button
+            type="button"
+            disabled={busy}
+            title={t('dashboard.status.resetBtn')}
+            aria-label={t('dashboard.status.resetBtn')}
+            onClick={() => void handleChangeStatus(record, 'Awaiting Approval')}
+            className={`inline-flex items-center gap-1 rounded-xl border border-accent/50 bg-accent/15 font-semibold text-navy transition-colors duration-150 hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${btnPadding}`}
+          >
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            {!compact ? <span>{t('dashboard.status.resetBtn')}</span> : null}
+          </button>
+        ) : null}
+      </div>
+    );
   };
 
   return (
@@ -515,7 +702,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
             </form>
           </motion.section>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {dataMode === 'local' ? (
               <div className="flex items-start gap-3 rounded-2xl border border-accent/50 bg-white px-5 py-4 text-sm font-medium text-navy shadow-[0_6px_20px_rgba(12,49,101,0.06)]">
                 <FileSpreadsheet
@@ -524,6 +711,23 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                   aria-hidden="true"
                 />
                 <span>{t('dashboard.localModeBanner')}</span>
+              </div>
+            ) : null}
+
+            {actionNotice ? (
+              <div
+                role="alert"
+                className="flex items-start justify-between gap-3 rounded-2xl border border-accent bg-accent/15 px-5 py-4 text-sm font-semibold text-navy shadow-[0_6px_20px_rgba(12,49,101,0.06)]"
+              >
+                <span>{actionNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionNotice(null)}
+                  aria-label={t('dashboard.modal.close')}
+                  className="inline-flex min-h-[28px] min-w-[28px] shrink-0 items-center justify-center rounded-lg text-navy hover:bg-white/60"
+                >
+                  <X className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                </button>
               </div>
             ) : null}
 
@@ -555,12 +759,12 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
 
                 <button
                   type="button"
-                  onClick={handleExportCsv}
-                  disabled={filteredSubmissions.length === 0}
+                  onClick={() => void handleExportExcel()}
+                  disabled={filteredSubmissions.length === 0 || exporting}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-navy shadow-[0_4px_14px_rgba(240,156,65,0.28)] transition-colors duration-150 hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 >
                   <Download className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                  <span>{t('dashboard.actions.exportCsv')}</span>
+                  <span>{t('dashboard.actions.exportExcel')}</span>
                 </button>
 
                 <button
@@ -596,48 +800,88 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
               <article className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_28px_rgba(12,49,101,0.06)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-body sm:text-sm">
-                    {t('dashboard.stats.organizers')}
+                    {t('dashboard.stats.awaiting')}
                   </span>
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-navy">
-                    <CalendarCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                    <Clock className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                   </span>
                 </div>
                 <p className="mt-3 text-2xl font-bold text-navy tabular-nums sm:text-4xl">
-                  {organizersCount}
+                  {statusCounts['Awaiting Approval']}
                 </p>
               </article>
 
               <article className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_28px_rgba(12,49,101,0.06)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-body sm:text-sm">
-                    {t('dashboard.stats.projectIdeas')}
+                    {t('dashboard.stats.accepted')}
                   </span>
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-navy-tint text-navy">
-                    <Lightbulb className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                    <CheckCircle2 className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                   </span>
                 </div>
                 <p className="mt-3 text-2xl font-bold text-navy tabular-nums sm:text-4xl">
-                  {projectIdeasCount}
+                  {statusCounts.Accepted}
                 </p>
               </article>
 
               <article className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_28px_rgba(12,49,101,0.06)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-body sm:text-sm">
-                    {t('dashboard.stats.latest')}
+                    {t('dashboard.stats.refused')}
                   </span>
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-navy-tint text-navy-light">
-                    <Clock className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-navy-tint text-body">
+                    <XCircle className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
                   </span>
                 </div>
-                <p className="mt-3 text-sm font-bold leading-snug text-navy tabular-nums sm:text-lg">
-                  {latestTimestamp ? formatShortDate(latestTimestamp, lang) : '—'}
+                <p className="mt-3 text-2xl font-bold text-navy tabular-nums sm:text-4xl">
+                  {statusCounts.Refused}
                 </p>
               </article>
             </section>
 
-            {/* Filter Toolbar */}
-            <section className="rounded-3xl border border-navy/10 bg-white p-4 shadow-[0_8px_28px_rgba(12,49,101,0.06)] sm:p-5">
+            {/* Filter Toolbar + Approval Status Filter Tabs */}
+            <section className="space-y-4 rounded-3xl border border-navy/10 bg-white p-4 shadow-[0_8px_28px_rgba(12,49,101,0.06)] sm:p-5">
+              {/* Approval Status Filter Tabs */}
+              <div
+                role="tablist"
+                aria-label={t('dashboard.table.status')}
+                className="flex flex-wrap items-center gap-2 border-b border-navy-tint pb-4"
+              >
+                {statusTabItems.map((tab) => {
+                  const active = statusFilter === tab.value;
+                  return (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setStatusFilter(tab.value)}
+                      className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm ${
+                        active
+                          ? tab.value === 'Awaiting Approval'
+                            ? 'border-accent bg-accent text-navy'
+                            : 'border-navy bg-navy text-white'
+                          : 'border-navy/15 bg-navy-tint/40 text-navy hover:bg-navy-tint'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span
+                        className={`inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                          active
+                            ? tab.value === 'Awaiting Approval'
+                              ? 'bg-navy text-white'
+                              : 'bg-white/20 text-white'
+                            : 'bg-white text-navy'
+                        }`}
+                      >
+                        {statusTabCounts[tab.value]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:items-center">
                 <div className="relative sm:col-span-3 lg:flex-1">
                   <label htmlFor="dashboard-search" className="sr-only">
@@ -717,7 +961,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
               </div>
 
               {hasActiveFilters ? (
-                <div className="mt-3 flex justify-end">
+                <div className="flex justify-end">
                   <button
                     type="button"
                     onClick={handleClearFilters}
@@ -730,7 +974,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
               ) : null}
             </section>
 
-            {/* Empty State or Submissions Table/Cards */}
+            {/* Empty State or Bounded Scroll Pane (Max 5 per Page) + Pagination */}
             {filteredSubmissions.length === 0 ? (
               <section className="rounded-3xl border border-navy/10 bg-white px-6 py-14 text-center shadow-[0_8px_28px_rgba(12,49,101,0.06)]">
                 <p className="text-base font-semibold text-navy">{t('dashboard.table.empty')}</p>
@@ -745,15 +989,15 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                 ) : null}
               </section>
             ) : (
-              <>
-                {/* Mobile & Tablet Stacked Cards */}
-                <div className="space-y-3.5 lg:hidden">
-                  {filteredSubmissions.map((row) => (
+              <section className="overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-[0_10px_32px_rgba(12,49,101,0.06)]">
+                {/* Mobile & Tablet Bounded Scroll Pane (max 5 cards per page) */}
+                <div className="max-h-[480px] space-y-3 overflow-y-auto p-3.5 lg:hidden">
+                  {paginatedSubmissions.map((row) => (
                     <article
                       key={row.id}
-                      className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_24px_rgba(12,49,101,0.06)]"
+                      className="rounded-2xl border border-navy/10 bg-navy-tint/20 p-4 shadow-[0_4px_14px_rgba(12,49,101,0.04)]"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0">
                           <h3 className="truncate text-base font-bold text-navy">{row.fullName}</h3>
                           <p className="mt-0.5 text-xs font-medium text-body">
@@ -763,50 +1007,30 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                         </div>
 
                         <span
-                          className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs ${organizeBadgeClass(
-                            row.helpOrganize
+                          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] ${statusBadgeClass(
+                            row.status
                           )}`}
                         >
-                          {translateChoiceValue(row.helpOrganize, ORGANIZE_INTEREST_OPTIONS, lang)}
+                          {translateChoiceValue(row.status, APPLICATION_STATUS_OPTIONS, lang)}
                         </span>
                       </div>
 
-                      <div className="mt-3 space-y-1 text-xs text-body">
-                        <p dir="ltr" className="text-start font-medium text-navy-light tabular-nums">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-body">
+                        <span dir="ltr" className="font-medium text-navy-light tabular-nums">
                           {row.phoneNumber}
-                        </p>
-                        <p dir="ltr" className="truncate text-start">
+                        </span>
+                        <span dir="ltr" className="truncate">
                           {row.email}
-                        </p>
+                        </span>
                       </div>
 
-                      {row.preferredRoles.length > 0 ? (
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {row.preferredRoles.slice(0, 3).map((role) => (
-                            <span
-                              key={role}
-                              className="inline-flex rounded-full bg-navy-tint px-2.5 py-1 text-[11px] font-semibold text-navy"
-                            >
-                              {translateChoiceValue(role, PREFERRED_ROLE_OPTIONS, lang)}
-                            </span>
-                          ))}
-                          {row.preferredRoles.length > 3 ? (
-                            <span className="inline-flex rounded-full bg-navy-tint px-2.5 py-1 text-[11px] font-semibold text-navy tabular-nums">
-                              +{row.preferredRoles.length - 3}
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : null}
-
-                      <div className="mt-4 flex items-center justify-between border-t border-navy-tint pt-3">
-                        <span className="text-xs text-body/80 tabular-nums">
-                          {formatShortDate(row.timestamp, lang)}
-                        </span>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy/10 pt-3">
+                        {renderStatusActions(row, true)}
 
                         <button
                           type="button"
                           onClick={() => setSelectedRecord(row)}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white transition-colors duration-150 hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
                           <span>{t('dashboard.table.view')}</span>
@@ -816,123 +1040,176 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                   ))}
                 </div>
 
-                {/* Desktop Data Table */}
-                <section className="hidden overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-[0_10px_32px_rgba(12,49,101,0.06)] lg:block">
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-start text-sm">
-                      <thead>
-                        <tr className="border-b border-navy/10 bg-navy-tint/60 text-xs font-bold text-navy">
-                          <th scope="col" className="px-5 py-4 text-start">
-                            {t('dashboard.table.applicant')}
-                          </th>
-                          <th scope="col" className="px-4 py-4 text-start">
-                            {t('dashboard.table.academic')}
-                          </th>
-                          <th scope="col" className="px-4 py-4 text-start">
-                            {t('dashboard.table.contact')}
-                          </th>
-                          <th scope="col" className="px-4 py-4 text-start">
-                            {t('dashboard.table.roles')}
-                          </th>
-                          <th scope="col" className="px-4 py-4 text-start">
-                            {t('dashboard.table.organize')}
-                          </th>
-                          <th scope="col" className="px-4 py-4 text-start">
-                            {t('dashboard.table.date')}
-                          </th>
-                          <th scope="col" className="px-5 py-4 text-end">
-                            {t('dashboard.table.details')}
-                          </th>
+                {/* Desktop Bounded Scroll Pane (max 5 rows per page + sticky header) */}
+                <div className="hidden max-h-[430px] overflow-auto lg:block">
+                  <table className="w-full border-collapse text-start text-sm">
+                    <thead className="sticky top-0 z-10 bg-navy-tint shadow-[0_1px_0_rgba(12,49,101,0.1)]">
+                      <tr className="text-xs font-bold text-navy">
+                        <th scope="col" className="px-5 py-3.5 text-start">
+                          {t('dashboard.table.status')}
+                        </th>
+                        <th scope="col" className="px-4 py-3.5 text-start">
+                          {t('dashboard.table.applicant')}
+                        </th>
+                        <th scope="col" className="px-4 py-3.5 text-start">
+                          {t('dashboard.table.academic')}
+                        </th>
+                        <th scope="col" className="px-4 py-3.5 text-start">
+                          {t('dashboard.table.contact')}
+                        </th>
+                        <th scope="col" className="px-4 py-3.5 text-start">
+                          {t('dashboard.table.roles')}
+                        </th>
+                        <th scope="col" className="px-4 py-3.5 text-start">
+                          {t('dashboard.table.date')}
+                        </th>
+                        <th scope="col" className="px-5 py-3.5 text-end">
+                          {t('dashboard.table.details')}
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody className="divide-y divide-navy-tint">
+                      {paginatedSubmissions.map((row) => (
+                        <tr
+                          key={row.id}
+                          className="transition-colors duration-150 hover:bg-navy-tint/35"
+                        >
+                          <td className="px-5 py-3.5 align-top">
+                            <span
+                              className={`inline-flex whitespace-nowrap items-center rounded-full px-2.5 py-0.5 text-xs ${statusBadgeClass(
+                                row.status
+                              )}`}
+                            >
+                              {translateChoiceValue(row.status, APPLICATION_STATUS_OPTIONS, lang)}
+                            </span>
+                            <div className="mt-2">{renderStatusActions(row, true)}</div>
+                          </td>
+
+                          <td className="px-4 py-3.5 align-top">
+                            <p className="font-bold text-navy">{row.fullName}</p>
+                            <p className="mt-0.5 text-xs text-body/80">
+                              {translateChoiceValue(row.gender, GENDER_OPTIONS, lang)}
+                            </p>
+                          </td>
+
+                          <td className="px-4 py-3.5 align-top">
+                            <p className="max-w-[220px] font-medium text-navy">
+                              {formatFacultySpeciality(row.facultySpeciality, lang)}
+                            </p>
+                            <p className="mt-0.5 text-xs text-body">
+                              {formatYearLevel(row.yearLevel, lang)}
+                            </p>
+                          </td>
+
+                          <td className="px-4 py-3.5 align-top">
+                            <p
+                              dir="ltr"
+                              className="text-start text-xs font-semibold text-navy-light tabular-nums"
+                            >
+                              {row.phoneNumber}
+                            </p>
+                            <p dir="ltr" className="mt-0.5 max-w-[180px] truncate text-start text-xs text-body">
+                              {row.email}
+                            </p>
+                          </td>
+
+                          <td className="px-4 py-3.5 align-top">
+                            <div className="flex max-w-[200px] flex-wrap gap-1">
+                              {row.preferredRoles.slice(0, 2).map((role) => (
+                                <span
+                                  key={role}
+                                  className="inline-flex rounded-full bg-navy-tint px-2 py-0.5 text-[11px] font-semibold text-navy"
+                                >
+                                  {translateChoiceValue(role, PREFERRED_ROLE_OPTIONS, lang)}
+                                </span>
+                              ))}
+                              {row.preferredRoles.length > 2 ? (
+                                <span className="inline-flex rounded-full bg-navy-tint px-2 py-0.5 text-[11px] font-semibold text-navy tabular-nums">
+                                  +{row.preferredRoles.length - 2}
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-body tabular-nums">
+                            {formatShortDate(row.timestamp, lang)}
+                          </td>
+
+                          <td className="px-5 py-3.5 text-end align-top">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedRecord(row)}
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-navy/15 bg-navy-tint/60 px-3 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                              <span>{t('dashboard.table.view')}</span>
+                            </button>
+                          </td>
                         </tr>
-                      </thead>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
 
-                      <tbody className="divide-y divide-navy-tint">
-                        {filteredSubmissions.map((row) => (
-                          <tr
-                            key={row.id}
-                            className="transition-colors duration-150 hover:bg-navy-tint/35"
-                          >
-                            <td className="px-5 py-4 align-top">
-                              <p className="font-bold text-navy">{row.fullName}</p>
-                              <p className="mt-0.5 text-xs text-body/80">
-                                {translateChoiceValue(row.gender, GENDER_OPTIONS, lang)}
-                              </p>
-                            </td>
+                {/* Pagination Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-tint bg-navy-tint/25 px-4 py-3.5 sm:px-6">
+                  <p className="text-xs font-semibold text-navy tabular-nums sm:text-sm">
+                    {t('dashboard.pagination.range', {
+                      start: rangeStart,
+                      end: rangeEnd,
+                      total: filteredSubmissions.length,
+                    })}
+                  </p>
 
-                            <td className="px-4 py-4 align-top">
-                              <p className="max-w-[230px] font-medium text-navy">
-                                {formatFacultySpeciality(row.facultySpeciality, lang)}
-                              </p>
-                              <p className="mt-0.5 text-xs text-body">
-                                {formatYearLevel(row.yearLevel, lang)}
-                              </p>
-                            </td>
+                  <nav
+                    aria-label={t('dashboard.pagination.pageOf', {
+                      page: safePage,
+                      totalPages,
+                    })}
+                    className="flex items-center gap-1.5"
+                  >
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-navy/15 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-navy-tint disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <PrevIcon className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      <span className="hidden sm:inline">{t('dashboard.pagination.previous')}</span>
+                    </button>
 
-                            <td className="px-4 py-4 align-top">
-                              <p
-                                dir="ltr"
-                                className="text-start text-xs font-semibold text-navy-light tabular-nums"
-                              >
-                                {row.phoneNumber}
-                              </p>
-                              <p dir="ltr" className="mt-0.5 max-w-[190px] truncate text-start text-xs text-body">
-                                {row.email}
-                              </p>
-                            </td>
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
+                      const isCurrent = pageNum === safePage;
+                      return (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          aria-current={isCurrent ? 'page' : undefined}
+                          onClick={() => setCurrentPage(pageNum)}
+                          className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isCurrent
+                              ? 'border-navy bg-navy text-white'
+                              : 'border-navy/15 bg-white text-navy hover:bg-navy-tint'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
 
-                            <td className="px-4 py-4 align-top">
-                              <div className="flex max-w-[230px] flex-wrap gap-1.5">
-                                {row.preferredRoles.slice(0, 2).map((role) => (
-                                  <span
-                                    key={role}
-                                    className="inline-flex rounded-full bg-navy-tint px-2.5 py-0.5 text-xs font-semibold text-navy"
-                                  >
-                                    {translateChoiceValue(role, PREFERRED_ROLE_OPTIONS, lang)}
-                                  </span>
-                                ))}
-                                {row.preferredRoles.length > 2 ? (
-                                  <span className="inline-flex rounded-full bg-navy-tint px-2 py-0.5 text-xs font-semibold text-navy tabular-nums">
-                                    +{row.preferredRoles.length - 2}
-                                  </span>
-                                ) : null}
-                              </div>
-                            </td>
-
-                            <td className="px-4 py-4 align-top">
-                              <span
-                                className={`inline-flex items-center rounded-full px-3 py-1 text-xs ${organizeBadgeClass(
-                                  row.helpOrganize
-                                )}`}
-                              >
-                                {translateChoiceValue(
-                                  row.helpOrganize,
-                                  ORGANIZE_INTEREST_OPTIONS,
-                                  lang
-                                )}
-                              </span>
-                            </td>
-
-                            <td className="whitespace-nowrap px-4 py-4 align-top text-xs text-body tabular-nums">
-                              {formatShortDate(row.timestamp, lang)}
-                            </td>
-
-                            <td className="px-5 py-4 text-end align-top">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedRecord(row)}
-                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-navy/15 bg-navy-tint/60 px-3.5 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                              >
-                                <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-                                <span>{t('dashboard.table.view')}</span>
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              </>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-navy/15 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-navy-tint disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <span className="hidden sm:inline">{t('dashboard.pagination.next')}</span>
+                      <NextIcon className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </nav>
+                </div>
+              </section>
             )}
           </div>
         )}
@@ -972,6 +1249,28 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
             </div>
 
             <div className="space-y-6 p-6">
+              {/* Approval Status Controls inside Modal */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-navy/15 bg-navy-tint/35 p-4">
+                <div>
+                  <p className="text-xs font-semibold text-body/80">
+                    {t('dashboard.modal.status')}
+                  </p>
+                  <span
+                    className={`mt-1.5 inline-flex items-center rounded-full px-3 py-1 text-xs ${statusBadgeClass(
+                      selectedRecord.status
+                    )}`}
+                  >
+                    {translateChoiceValue(
+                      selectedRecord.status,
+                      APPLICATION_STATUS_OPTIONS,
+                      lang
+                    )}
+                  </span>
+                </div>
+
+                {renderStatusActions(selectedRecord, false)}
+              </div>
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl bg-navy-tint/45 p-4">
                   <p className="text-xs font-semibold text-body/80">
@@ -1070,13 +1369,17 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                     <h3 className="text-xs font-bold text-navy-light">
                       {t('dashboard.modal.helpOrganize')}
                     </h3>
-                    <p className="mt-1 text-sm font-bold text-navy">
+                    <span
+                      className={`mt-1.5 inline-flex items-center rounded-full px-3 py-0.5 text-xs ${organizeBadgeClass(
+                        selectedRecord.helpOrganize
+                      )}`}
+                    >
                       {translateChoiceValue(
                         selectedRecord.helpOrganize,
                         ORGANIZE_INTEREST_OPTIONS,
                         lang
                       )}
-                    </p>
+                    </span>
                   </div>
                 </div>
 

@@ -191,7 +191,10 @@
         "label": "الجنس"
       },
       "dateOfBirth": {
-        "label": "تاريخ الميلاد"
+        "label": "تاريخ الميلاد",
+        "placeholder": "DD/MM/YYYY",
+        "formatHint": "الصيغة: يوم / شهر / سنة (مثال: 15/05/2003)",
+        "pickDate": "اختر من التقويم"
       },
       "phoneNumber": {
         "label": "رقم الهاتف",
@@ -249,6 +252,7 @@
     "errors": {
       "required": "هذا الحقل مطلوب",
       "invalidEmail": "يرجى إدخال بريد إلكتروني صحيح",
+      "invalidDate": "أدخل تاريخًا صحيحًا بصيغة DD/MM/YYYY (مثال: 15/05/2003)",
       "selectOne": "يرجى اختيار خيار واحد على الأقل",
       "fixBeforeSubmit": "يرجى مراجعة الحقول المطلوبة أعلاه قبل الإرسال."
     },
@@ -281,14 +285,32 @@
     "actions": {
       "refresh": "تحديث البيانات",
       "refreshing": "جارٍ التحديث…",
-      "exportCsv": "تصدير CSV",
+      "exportExcel": "تصدير Excel",
       "lock": "تسجيل الخروج"
     },
     "stats": {
       "total": "إجمالي الطلبات",
-      "organizers": "مهتمون بالتنظيم",
-      "projectIdeas": "لديهم أفكار مشاريع",
-      "latest": "آخر تسجيل"
+      "awaiting": "قيد الانتظار",
+      "accepted": "المقبولون",
+      "refused": "المرفوضون"
+    },
+    "status": {
+      "all": "الكل",
+      "awaiting": "قيد الانتظار",
+      "accepted": "مقبول",
+      "refused": "مرفوض",
+      "acceptBtn": "قبول",
+      "refuseBtn": "رفض",
+      "resetBtn": "إرجاع للانتظار",
+      "saving": "جارٍ الحفظ…",
+      "updateFailed": "تعذر تحديث الحالة في جدول البيانات.",
+      "redeployRequired": "لحفظ قرارات القبول والرفض مباشرة في Google Sheets، حدّث كود google-apps-script/Code.gs في حسابك وأعد نشره."
+    },
+    "pagination": {
+      "range": "عرض {{start}}–{{end}} من أصل {{total}}",
+      "previous": "السابق",
+      "next": "التالي",
+      "pageOf": "صفحة {{page}} من {{totalPages}}"
     },
     "filters": {
       "searchPlaceholder": "ابحث بالاسم، البريد، الهاتف، التخصص، أو المهارات…",
@@ -304,6 +326,7 @@
       "contact": "التواصل",
       "roles": "الأدوار المفضلة",
       "organize": "التنظيم",
+      "status": "الحالة",
       "date": "تاريخ التسجيل",
       "details": "التفاصيل",
       "view": "عرض",
@@ -312,6 +335,7 @@
     "modal": {
       "title": "تفاصيل طلب الانضمام",
       "close": "إغلاق",
+      "status": "حالة الطلب",
       "submittedAt": "تاريخ الإرسال",
       "gender": "الجنس",
       "dateOfBirth": "تاريخ الميلاد",

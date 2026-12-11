@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
   Check,
   CheckCircle2,
   RotateCcw,
@@ -58,6 +59,57 @@ const INITIAL_FORM: Omit<RegistrationPayload, 'language'> = {
   thoughts: '',
 };
 
+function formatBirthDateDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function isoToDmy(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!match) return '';
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function parseDateToIso(raw: string): string | null {
+  const trimmed = raw.trim();
+  let day = 0;
+  let month = 0;
+  let year = 0;
+
+  const dmyMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+
+  if (dmyMatch) {
+    day = Number(dmyMatch[1]);
+    month = Number(dmyMatch[2]);
+    year = Number(dmyMatch[3]);
+  } else if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  } else {
+    return null;
+  }
+
+  const maxYear = new Date().getFullYear() - 12;
+  if (year < 1940 || year > maxYear || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
@@ -73,6 +125,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   const [submitted, setSubmitted] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
+  const nativeDatePickerRef = useRef<HTMLInputElement>(null);
 
   const selectedFaculty = useMemo(
     () => MASCARA_FACULTIES.find((faculty) => faculty.id === selectedFacultyId) ?? null,
@@ -152,7 +205,11 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
 
     if (!form.fullName.trim()) next.fullName = reqMsg;
     if (!form.gender) next.gender = reqMsg;
-    if (!form.dateOfBirth) next.dateOfBirth = reqMsg;
+    if (!form.dateOfBirth.trim()) {
+      next.dateOfBirth = reqMsg;
+    } else if (!parseDateToIso(form.dateOfBirth)) {
+      next.dateOfBirth = t('registration.errors.invalidDate');
+    }
     if (!form.phoneNumber.trim()) next.phoneNumber = reqMsg;
 
     const emailTrimmed = form.email.trim();
@@ -224,9 +281,12 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             )
           : form.facultySpeciality.trim();
 
+    const normalizedDob = parseDateToIso(form.dateOfBirth) || form.dateOfBirth.trim();
+
     // Fire Google Sheet background submission in parallel without blocking the UI
     submitRegistrationInBackground({
       ...form,
+      dateOfBirth: normalizedDob,
       facultySpeciality: resolvedFacultySpeciality,
       language: lang,
     });
@@ -265,7 +325,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   };
 
   const inputClass = (hasError: boolean) =>
-    `w-full rounded-xl border bg-white px-4 py-3 text-sm text-navy placeholder:text-body/55 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base ${
+    `min-h-[48px] w-full select-text rounded-xl border bg-white px-4 py-3 text-base text-navy placeholder:text-body/55 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
       hasError
         ? 'border-accent ring-1 ring-accent'
         : 'border-navy/15 hover:border-navy-light/40 focus:border-navy-light'
@@ -274,18 +334,18 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   return (
     <div className="min-h-screen bg-navy-tint text-body">
       {/* Top Hero Header */}
-      <header className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-navy-light pb-14 pt-6 text-white sm:pb-20 sm:pt-8">
+      <header className="relative overflow-hidden bg-gradient-to-br from-navy via-navy to-navy-light pb-10 pt-4 text-white sm:pb-18 sm:pt-7">
         <HeroBackground />
 
-        <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-3">
+        <div className="relative z-10 mx-auto max-w-content px-3.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-2.5">
             <a
               href="/"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigateHome();
               }}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-3.5 sm:text-sm"
             >
               <BackIcon className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
               <span>{t('registration.backToHome')}</span>
@@ -294,25 +354,25 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             <LanguageSwitcher isScrolled={false} />
           </div>
 
-          <div className="mx-auto mt-8 flex max-w-3xl flex-col items-center text-center sm:mt-10">
+          <div className="mx-auto mt-5 flex max-w-3xl flex-col items-center text-center sm:mt-9">
             <BrandLogo alt={t('meta.logoAlt')} size="md" surface="onDark" priority />
 
-            <span className="mt-5 inline-flex items-center rounded-full bg-accent px-4 py-1 text-xs font-bold text-navy">
+            <span className="mt-4 inline-flex items-center rounded-full bg-accent px-3.5 py-1 text-xs font-bold text-navy sm:mt-5 sm:px-4">
               {t('registration.badge')}
             </span>
 
-            <h1 className="mt-4 text-balance text-2xl font-bold tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-3 text-balance text-xl font-bold tracking-tight text-white sm:mt-4 sm:text-4xl">
               {t('registration.title')}
             </h1>
 
-            <p className="mt-4 max-w-[64ch] text-pretty text-sm text-white/85 sm:text-base">
+            <p className="mt-2.5 max-w-[64ch] text-pretty text-xs leading-relaxed text-white/85 sm:mt-4 sm:text-base">
               {t('registration.intro')}
             </p>
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto -mt-8 max-w-[840px] px-4 pb-20 sm:-mt-10 sm:px-6">
+      <main className="relative z-10 mx-auto -mt-5 max-w-[840px] px-3.5 pb-16 sm:-mt-9 sm:px-6 sm:pb-20">
         {submitted ? (
           <motion.section
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
@@ -349,20 +409,25 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             ref={formRef}
             onSubmit={handleSubmit}
             noValidate
-            className="space-y-6"
+            className="space-y-4 sm:space-y-6"
           >
             {/* Card 1: Personal Information */}
-            <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-tint pb-4">
-                <h2 className="text-lg font-bold text-navy sm:text-xl">
-                  {t('registration.groups.personal')}
-                </h2>
+            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-tint pb-3.5 sm:pb-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
+                    01
+                  </span>
+                  <h2 className="text-base font-bold text-navy sm:text-xl">
+                    {t('registration.groups.personal')}
+                  </h2>
+                </div>
                 <span className="text-xs font-semibold text-navy-light">
                   {t('registration.requiredNote')}
                 </span>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-5">
                 {/* 1. Full Name */}
                 <div className="sm:col-span-2">
                   <label
@@ -426,7 +491,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                   ) : null}
                 </div>
 
-                {/* 3. Date of birth */}
+                {/* 3. Date of birth (explicit DD/MM/YYYY placeholder + optional calendar picker) */}
                 <div>
                   <label
                     htmlFor="reg-dateOfBirth"
@@ -435,22 +500,78 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                     {t('registration.fields.dateOfBirth.label')}{' '}
                     <span className="text-accent">*</span>
                   </label>
-                  <input
-                    id="reg-dateOfBirth"
-                    name="dateOfBirth"
-                    type="date"
-                    autoComplete="bday"
-                    required
-                    data-field="dateOfBirth"
-                    value={form.dateOfBirth}
-                    onChange={(e) => setField('dateOfBirth', e.target.value)}
-                    className={inputClass(Boolean(errors.dateOfBirth))}
-                  />
+                  <div dir="ltr" className="relative">
+                    <input
+                      id="reg-dateOfBirth"
+                      name="dateOfBirth"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={10}
+                      autoComplete="bday"
+                      required
+                      data-field="dateOfBirth"
+                      value={form.dateOfBirth}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        // Allow smooth deletion of trailing slash when backspacing
+                        if (raw.length < form.dateOfBirth.length && form.dateOfBirth.endsWith('/')) {
+                          setField('dateOfBirth', raw);
+                        } else {
+                          setField('dateOfBirth', formatBirthDateDigits(raw));
+                        }
+                      }}
+                      placeholder={t('registration.fields.dateOfBirth.placeholder')}
+                      className={`${inputClass(Boolean(errors.dateOfBirth))} ps-4 pe-12 text-left tabular-nums`}
+                    />
+
+                    {/* Hidden native calendar input paired with Calendar trigger button */}
+                    <input
+                      ref={nativeDatePickerRef}
+                      type="date"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      max={`${new Date().getFullYear() - 12}-12-31`}
+                      min="1940-01-01"
+                      value={parseDateToIso(form.dateOfBirth) ?? ''}
+                      onChange={(e) => {
+                        const formatted = isoToDmy(e.target.value);
+                        if (formatted) {
+                          setField('dateOfBirth', formatted);
+                        }
+                      }}
+                      className="sr-only"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const picker = nativeDatePickerRef.current;
+                        if (!picker) return;
+                        if (typeof picker.showPicker === 'function') {
+                          try {
+                            picker.showPicker();
+                            return;
+                          } catch {
+                            // Fall back to click
+                          }
+                        }
+                        picker.click();
+                      }}
+                      aria-label={t('registration.fields.dateOfBirth.pickDate')}
+                      className="absolute inset-y-0 end-0 inline-flex min-w-[44px] items-center justify-center rounded-e-xl text-navy-light transition-colors hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <Calendar className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </div>
+
                   {errors.dateOfBirth ? (
                     <p className="mt-1.5 text-xs font-semibold text-navy">
                       {errors.dateOfBirth}
                     </p>
-                  ) : null}
+                  ) : (
+                    <p className="mt-1 text-xs text-body/75">
+                      {t('registration.fields.dateOfBirth.formatHint')}
+                    </p>
+                  )}
                 </div>
 
                 {/* 4. Phone Number */}
@@ -467,6 +588,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                     name="phoneNumber"
                     type="tel"
                     inputMode="tel"
+                    dir="ltr"
                     autoComplete="tel"
                     spellCheck={false}
                     required
@@ -474,7 +596,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                     value={form.phoneNumber}
                     onChange={(e) => setField('phoneNumber', e.target.value)}
                     placeholder={t('registration.fields.phoneNumber.placeholder')}
-                    className={inputClass(Boolean(errors.phoneNumber))}
+                    className={`${inputClass(Boolean(errors.phoneNumber))} text-start`}
                   />
                   {errors.phoneNumber ? (
                     <p className="mt-1.5 text-xs font-semibold text-navy">
@@ -497,6 +619,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                     name="email"
                     type="email"
                     inputMode="email"
+                    dir="ltr"
                     autoComplete="email"
                     spellCheck={false}
                     required
@@ -504,7 +627,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                     value={form.email}
                     onChange={(e) => setField('email', e.target.value)}
                     placeholder={t('registration.fields.email.placeholder')}
-                    className={inputClass(Boolean(errors.email))}
+                    className={`${inputClass(Boolean(errors.email))} text-start`}
                   />
                   {errors.email ? (
                     <p className="mt-1.5 text-xs font-semibold text-navy">{errors.email}</p>
@@ -514,12 +637,17 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             </section>
 
             {/* Card 2: Academic Background */}
-            <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:p-8">
-              <h2 className="border-b border-navy-tint pb-4 text-lg font-bold text-navy sm:text-xl">
-                {t('registration.groups.academic')}
-              </h2>
+            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+              <div className="flex items-center gap-2.5 border-b border-navy-tint pb-3.5 sm:pb-4">
+                <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
+                  02
+                </span>
+                <h2 className="text-base font-bold text-navy sm:text-xl">
+                  {t('registration.groups.academic')}
+                </h2>
+              </div>
 
-              <div className="mt-6 space-y-5">
+              <div className="mt-5 space-y-5 sm:mt-6">
                 {/* 6. Faculty + Speciality (Mascara Cascading Dropdowns) */}
                 <div>
                   <span className="mb-2 block text-sm font-semibold text-navy">
@@ -550,7 +678,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                           setForm((prev) => ({ ...prev, facultySpeciality: '' }));
                           clearAcademicErrors();
                         }}
-                        className={`min-h-[48px] w-full rounded-xl border bg-white px-4 py-3 text-sm font-medium text-navy transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base ${
+                        className={`min-h-[48px] w-full rounded-xl border bg-white px-4 py-3 text-base font-medium text-navy transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           errors.faculty
                             ? 'border-accent ring-1 ring-accent'
                             : 'border-navy/15 hover:border-navy-light/40 focus:border-navy-light'
@@ -609,7 +737,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                             }
                             clearAcademicErrors();
                           }}
-                          className={`min-h-[48px] w-full rounded-xl border px-4 py-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-base ${
+                          className={`min-h-[48px] w-full rounded-xl border px-4 py-3 text-base font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                             !selectedFaculty
                               ? 'cursor-not-allowed border-navy/10 bg-navy-tint/40 text-body/65'
                               : errors.speciality
@@ -699,21 +827,22 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                   ) : null}
                 </div>
 
-                {/* 7. University year level */}
+                {/* 7. University year level (compact 3x2 mobile / 6x1 desktop chips) */}
                 <div>
                   <span className="mb-2 block text-sm font-semibold text-navy">
                     {t('registration.fields.yearLevel.label')}{' '}
                     <span className="text-accent">*</span>
                   </span>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                     {YEAR_LEVEL_OPTIONS.map((opt, idx) => {
                       const active = form.yearLevel === opt.value;
                       return (
                         <label
                           key={opt.value}
-                          className={`flex min-h-[46px] cursor-pointer items-center justify-center rounded-xl border px-3.5 py-2.5 text-center text-sm font-semibold transition-colors duration-150 focus-within:ring-2 focus-within:ring-accent ${
+                          title={opt.label[lang]}
+                          className={`flex min-h-[54px] cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors duration-150 focus-within:ring-2 focus-within:ring-accent ${
                             active
-                              ? 'border-navy bg-navy text-white'
+                              ? 'border-navy bg-navy text-white shadow-[0_4px_12px_rgba(12,49,101,0.18)]'
                               : 'border-navy/15 bg-navy-tint/35 text-navy hover:border-navy-light/40 hover:bg-navy-tint/60'
                           }`}
                         >
@@ -726,7 +855,18 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                             onChange={(e) => setField('yearLevel', e.target.value)}
                             className="sr-only"
                           />
-                          <span>{opt.label[lang]}</span>
+                          <span className="text-sm font-bold leading-none">
+                            {opt.shortCode || opt.label[lang]}
+                          </span>
+                          {opt.shortLabel ? (
+                            <span
+                              className={`mt-1 text-[11px] font-medium leading-tight ${
+                                active ? 'text-white/85' : 'text-body/80'
+                              }`}
+                            >
+                              {opt.shortLabel[lang]}
+                            </span>
+                          ) : null}
                         </label>
                       );
                     })}
@@ -764,12 +904,17 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             </section>
 
             {/* Card 3: Skills & Project Ideas */}
-            <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:p-8">
-              <h2 className="border-b border-navy-tint pb-4 text-lg font-bold text-navy sm:text-xl">
-                {t('registration.groups.skills')}
-              </h2>
+            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+              <div className="flex items-center gap-2.5 border-b border-navy-tint pb-3.5 sm:pb-4">
+                <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
+                  03
+                </span>
+                <h2 className="text-base font-bold text-navy sm:text-xl">
+                  {t('registration.groups.skills')}
+                </h2>
+              </div>
 
-              <div className="mt-6 space-y-5">
+              <div className="mt-5 space-y-4 sm:mt-6 sm:space-y-5">
                 {/* 8. Skills / Talents */}
                 <div>
                   <label
@@ -825,12 +970,17 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             </section>
 
             {/* Card 4: Experience & Preferred Roles */}
-            <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:p-8">
-              <h2 className="border-b border-navy-tint pb-4 text-lg font-bold text-navy sm:text-xl">
-                {t('registration.groups.involvement')}
-              </h2>
+            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+              <div className="flex items-center gap-2.5 border-b border-navy-tint pb-3.5 sm:pb-4">
+                <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
+                  04
+                </span>
+                <h2 className="text-base font-bold text-navy sm:text-xl">
+                  {t('registration.groups.involvement')}
+                </h2>
+              </div>
 
-              <div className="mt-6 space-y-6">
+              <div className="mt-5 space-y-5 sm:mt-6 sm:space-y-6">
                 {/* 10. Previously joined a student club */}
                 <div>
                   <span className="mb-2 block text-sm font-semibold text-navy">
@@ -931,9 +1081,9 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                   ) : null}
                 </div>
 
-                {/* 13. Preferred Roles (Checkboxes) */}
+                {/* 13. Preferred Roles (Compact interactive pill selector) */}
                 <div>
-                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
                     <span className="text-sm font-semibold text-navy">
                       {t('registration.fields.preferredRoles.label')}{' '}
                       <span className="text-accent">*</span>
@@ -943,16 +1093,16 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="flex flex-wrap gap-2">
                     {PREFERRED_ROLE_OPTIONS.map((opt, idx) => {
                       const checked = form.preferredRoles.includes(opt.value);
                       return (
                         <label
                           key={opt.value}
-                          className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors duration-150 focus-within:ring-2 focus-within:ring-accent ${
+                          className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 focus-within:ring-2 focus-within:ring-accent sm:min-h-[44px] sm:px-4 sm:text-sm ${
                             checked
-                              ? 'border-accent bg-accent/15 text-navy'
-                              : 'border-navy/15 bg-navy-tint/35 text-navy hover:border-navy-light/40 hover:bg-navy-tint/60'
+                              ? 'border-navy bg-navy text-white shadow-[0_4px_12px_rgba(12,49,101,0.16)]'
+                              : 'border-navy/15 bg-navy-tint/40 text-navy hover:border-navy-light/40 hover:bg-navy-tint/70'
                           }`}
                         >
                           <input
@@ -966,13 +1116,13 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                           />
                           <span
                             aria-hidden="true"
-                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                            className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
                               checked
                                 ? 'border-accent bg-accent text-navy'
                                 : 'border-navy/30 bg-white'
                             }`}
                           >
-                            {checked ? <Check className="h-3.5 w-3.5" strokeWidth={2.75} /> : null}
+                            {checked ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
                           </span>
                           <span>{opt.label[lang]}</span>
                         </label>

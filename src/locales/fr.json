@@ -191,7 +191,10 @@
         "label": "Genre"
       },
       "dateOfBirth": {
-        "label": "Date de naissance"
+        "label": "Date de naissance",
+        "placeholder": "JJ/MM/AAAA",
+        "formatHint": "Format : JJ/MM/AAAA (ex. : 15/05/2003)",
+        "pickDate": "Choisir dans le calendrier"
       },
       "phoneNumber": {
         "label": "Numéro de téléphone",
@@ -249,6 +252,7 @@
     "errors": {
       "required": "Ce champ est obligatoire",
       "invalidEmail": "Veuillez saisir une adresse e-mail valide",
+      "invalidDate": "Saisissez une date valide au format JJ/MM/AAAA (ex. : 15/05/2003)",
       "selectOne": "Veuillez sélectionner au moins une option",
       "fixBeforeSubmit": "Veuillez compléter les champs obligatoires indiqués ci-dessus."
     },
@@ -281,14 +285,32 @@
     "actions": {
       "refresh": "Actualiser",
       "refreshing": "Actualisation…",
-      "exportCsv": "Exporter CSV",
+      "exportExcel": "Exporter Excel",
       "lock": "Déconnexion"
     },
     "stats": {
       "total": "Total des inscrits",
-      "organizers": "Volontaires organisation",
-      "projectIdeas": "Porteurs d’idées",
-      "latest": "Dernière inscription"
+      "awaiting": "En attente",
+      "accepted": "Acceptés",
+      "refused": "Refusés"
+    },
+    "status": {
+      "all": "Tous",
+      "awaiting": "En attente",
+      "accepted": "Accepté",
+      "refused": "Refusé",
+      "acceptBtn": "Accepter",
+      "refuseBtn": "Refuser",
+      "resetBtn": "Mettre en attente",
+      "saving": "Enregistrement…",
+      "updateFailed": "Impossible de mettre à jour le statut dans Google Sheets.",
+      "redeployRequired": "Pour enregistrer les décisions (Accepté / Refusé) dans Google Sheets, mettez à jour votre script avec le nouveau google-apps-script/Code.gs."
+    },
+    "pagination": {
+      "range": "Affichage {{start}}–{{end}} sur {{total}}",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "pageOf": "Page {{page}} sur {{totalPages}}"
     },
     "filters": {
       "searchPlaceholder": "Rechercher par nom, e-mail, téléphone, spécialité ou compétences…",
@@ -304,6 +326,7 @@
       "contact": "Contact",
       "roles": "Rôles souhaités",
       "organize": "Organisation",
+      "status": "Statut",
       "date": "Date",
       "details": "Détails",
       "view": "Voir",
@@ -312,6 +335,7 @@
     "modal": {
       "title": "Fiche de candidature",
       "close": "Fermer",
+      "status": "Statut",
       "submittedAt": "Date d’envoi",
       "gender": "Genre",
       "dateOfBirth": "Date de naissance",
