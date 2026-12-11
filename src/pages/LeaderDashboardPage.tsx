@@ -634,8 +634,8 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
 
             {/* Filter Toolbar */}
             <section className="rounded-3xl border border-navy/10 bg-white p-4 shadow-[0_8px_28px_rgba(12,49,101,0.06)] sm:p-5">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-                <div className="relative md:col-span-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:items-center">
+                <div className="relative sm:col-span-3 lg:flex-1">
                   <label htmlFor="dashboard-search" className="sr-only">
                     {t('dashboard.filters.searchPlaceholder')}
                   </label>
@@ -650,11 +650,11 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('dashboard.filters.searchPlaceholder')}
-                    className="min-h-[44px] w-full select-text rounded-xl border border-navy/15 bg-white pe-4 ps-10 py-2.5 text-sm text-navy placeholder:text-body/55 transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="h-[44px] w-full select-text rounded-xl border border-navy/15 bg-white pe-4 ps-10 py-2 text-sm text-navy placeholder:text-body/55 transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   />
                 </div>
 
-                <div className="md:col-span-2">
+                <div className="lg:shrink-0">
                   <label htmlFor="dashboard-filter-year" className="sr-only">
                     {t('dashboard.filters.allYears')}
                   </label>
@@ -662,7 +662,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                     id="dashboard-filter-year"
                     value={yearFilter}
                     onChange={(e) => setYearFilter(e.target.value)}
-                    className="min-h-[44px] w-full rounded-xl border border-navy/15 bg-white px-3 py-2.5 text-sm font-medium text-navy transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="h-[44px] w-full rounded-xl border border-navy/15 bg-white px-3 py-2 text-sm font-medium text-navy transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:w-auto lg:min-w-[165px]"
                   >
                     <option value="">{t('dashboard.filters.allYears')}</option>
                     {YEAR_LEVEL_OPTIONS.map((opt) => (
@@ -673,7 +673,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                   </select>
                 </div>
 
-                <div className="md:col-span-3">
+                <div className="lg:shrink-0">
                   <label htmlFor="dashboard-filter-role" className="sr-only">
                     {t('dashboard.filters.allRoles')}
                   </label>
@@ -681,7 +681,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                     id="dashboard-filter-role"
                     value={roleFilter}
                     onChange={(e) => setRoleFilter(e.target.value)}
-                    className="min-h-[44px] w-full rounded-xl border border-navy/15 bg-white px-3 py-2.5 text-sm font-medium text-navy transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="h-[44px] w-full rounded-xl border border-navy/15 bg-white px-3 py-2 text-sm font-medium text-navy transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:w-auto lg:min-w-[175px]"
                   >
                     <option value="">{t('dashboard.filters.allRoles')}</option>
                     {PREFERRED_ROLE_OPTIONS.map((opt) => (
@@ -692,7 +692,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                   </select>
                 </div>
 
-                <div className="md:col-span-2">
+                <div className="lg:shrink-0">
                   <label htmlFor="dashboard-filter-organize" className="sr-only">
                     {t('dashboard.filters.allOrganize')}
                   </label>
@@ -700,7 +700,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                     id="dashboard-filter-organize"
                     value={organizeFilter}
                     onChange={(e) => setOrganizeFilter(e.target.value)}
-                    className="min-h-[44px] w-full rounded-xl border border-navy/15 bg-white px-3 py-2.5 text-sm font-medium text-navy transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="h-[44px] w-full rounded-xl border border-navy/15 bg-white px-3 py-2 text-sm font-medium text-navy transition-colors duration-150 focus:border-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:w-auto lg:min-w-[155px]"
                   >
                     <option value="">{t('dashboard.filters.allOrganize')}</option>
                     {ORGANIZE_INTEREST_OPTIONS.map((opt) => (

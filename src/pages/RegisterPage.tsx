@@ -47,8 +47,6 @@ const INITIAL_FORM: Omit<RegistrationPayload, 'language'> = {
   thoughts: '',
 };
 
-const REDIRECT_SECONDS = 5;
-
 export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
@@ -59,31 +57,12 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(REDIRECT_SECONDS);
 
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     document.title = t('registration.pageTitle');
   }, [t, lang]);
-
-  useEffect(() => {
-    if (!submitted) return;
-    setSecondsLeft(REDIRECT_SECONDS);
-
-    const intervalId = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(intervalId);
-          onNavigateHome();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(intervalId);
-  }, [submitted, onNavigateHome]);
 
   const setField = <K extends keyof typeof INITIAL_FORM>(
     field: K,
@@ -254,19 +233,6 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             <p className="mx-auto mt-3 max-w-[52ch] text-pretty text-base text-body sm:text-lg">
               {t('registration.done.message')}
             </p>
-
-            {/* Countdown progress indicator */}
-            <div className="mx-auto mt-7 max-w-xs">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-navy-tint">
-                <div
-                  className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear"
-                  style={{ width: `${(secondsLeft / REDIRECT_SECONDS) * 100}%` }}
-                />
-              </div>
-              <p className="mt-2.5 text-sm font-medium text-navy-light tabular-nums">
-                {t('registration.done.redirectNotice', { seconds: secondsLeft })}
-              </p>
-            </div>
 
             <div className="mt-8">
               <button

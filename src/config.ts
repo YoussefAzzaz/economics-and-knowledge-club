@@ -9,10 +9,10 @@ export const SITE_CONFIG = {
   },
   googleSheets: {
     /**
-     * Paste your deployed Google Apps Script Web App URL (ending in /exec) here.
-     * Leave empty while testing locally; submissions still preview & queue safely in browser storage.
+     * Deployed Google Apps Script Web App URL (ending in /exec).
      */
-    appsScriptUrl: '',
+    appsScriptUrl:
+      'https://script.google.com/macros/s/AKfycbwZNrTxEipy3T5SvVJhM6rGj4E77N7ri3aPHekBceN7zCyoiFlj2HsLl1aYjO8C4TlM/exec',
   },
   registrationFormUrl: 'https://forms.gle/PfwVP89g9zH2snDP9',
   social: {

@@ -117,7 +117,6 @@ export async function fetchLeaderSubmissions(passcode: string): Promise<LeaderFe
   const url = `${endpoint}?key=${encodeURIComponent(cleanKey)}&_=${Date.now()}`;
   const response = await fetch(url, {
     method: 'GET',
-    cache: 'no-store',
   });
 
   if (!response.ok) {
