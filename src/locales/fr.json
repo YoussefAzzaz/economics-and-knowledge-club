@@ -1,0 +1,172 @@
+{
+  "meta": {
+    "title": "نادي الاقتصاد والمعرفة | Economics and Knowledge Club – Université de Mascara",
+    "description": "Club scientifique étudiant à la Faculté des Sciences Économiques, Commerciales et des Sciences de Gestion de l’Université Mustapha Stambouli de Mascara.",
+    "skipToContent": "Aller au contenu principal",
+    "logoAlt": "Logo de l’Economics and Knowledge Club"
+  },
+  "nav": {
+    "brandName": "Economics and Knowledge Club",
+    "home": "Accueil",
+    "about": "À propos",
+    "goals": "Nos objectifs",
+    "activities": "Nos activités",
+    "events": "Événements à venir",
+    "faq": "Questions fréquentes",
+    "join": "Nous rejoindre",
+    "joinCta": "Nous rejoindre",
+    "languageLabel": "Changer de langue",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu"
+  },
+  "languages": {
+    "ar": "العربية",
+    "fr": "Français",
+    "en": "English",
+    "short": {
+      "ar": "AR",
+      "fr": "FR",
+      "en": "EN"
+    }
+  },
+  "hero": {
+    "title": "Economics and Knowledge Club",
+    "secondaryTitle": "",
+    "subtitle": "Faculté des Sciences Économiques, Commerciales et des Sciences de Gestion, Université Mustapha Stambouli de Mascara",
+    "tagline": "Développer les compétences et former les acteurs économiques de demain",
+    "primaryCta": "Nous rejoindre",
+    "secondaryCta": "Découvrir nos activités",
+    "scrollDownLabel": "Défiler vers la section À propos"
+  },
+  "about": {
+    "title": "À propos du club",
+    "intro": "L’Economics and Knowledge Club est un club scientifique étudiant actif au sein de la Faculté des Sciences Économiques, Commerciales et des Sciences de Gestion de l’Université Mustapha Stambouli de Mascara. Il réunit des étudiants ambitieux souhaitant développer leurs compétences et relier leurs acquis universitaires aux réalités du marché du travail et de l’entrepreneuriat.",
+    "whyTitle": "Pourquoi avons-nous créé ce club ?",
+    "reasons": [
+      {
+        "id": "bridge-gap",
+        "title": "Combler l’écart entre l’université et le monde professionnel",
+        "description": "Transmettre aux étudiants des compétences pratiques que les cursus académiques ne couvrent pas toujours."
+      },
+      {
+        "id": "entrepreneurship-culture",
+        "title": "Diffuser la culture entrepreneuriale",
+        "description": "Encourager les étudiants à concrétiser leurs idées en projets viables et en start-up."
+      },
+      {
+        "id": "learning-space",
+        "title": "Un espace d’apprentissage et d’échange",
+        "description": "Créer un cadre de rencontre entre étudiants, enseignants, experts et praticiens."
+      },
+      {
+        "id": "showcase-talent",
+        "title": "Valoriser les talents étudiants de Mascara",
+        "description": "Représenter la faculté et l’université lors des manifestations scientifiques et économiques."
+      }
+    ]
+  },
+  "goals": {
+    "title": "Nos objectifs",
+    "items": [
+      {
+        "id": "professional-skills",
+        "title": "Développer les compétences professionnelles",
+        "description": "Marketing, gestion, communication et travail en équipe."
+      },
+      {
+        "id": "entrepreneurial-spirit",
+        "title": "Renforcer l’esprit entrepreneurial",
+        "description": "Accompagner les étudiants de l’idée initiale jusqu’au projet structuré."
+      },
+      {
+        "id": "economic-environment",
+        "title": "S’ouvrir à l’environnement économique",
+        "description": "Tisser des liens durables avec les entreprises locales et nationales."
+      },
+      {
+        "id": "job-market-prep",
+        "title": "Préparer l’insertion professionnelle",
+        "description": "Rédaction de CV, entretiens d’embauche et activité en freelance."
+      },
+      {
+        "id": "economic-literacy",
+        "title": "Enrichir la culture économique",
+        "description": "Conférences et débats sur l’économie contemporaine et la transformation numérique."
+      },
+      {
+        "id": "networking",
+        "title": "Bâtir un réseau professionnel",
+        "description": "Mettre en relation étudiants, experts, praticiens et entrepreneurs."
+      }
+    ]
+  },
+  "activities": {
+    "title": "Nos activités",
+    "subtitle": "Notre activité principale repose sur des conférences et des ateliers pratiques qui dotent les étudiants des compétences essentielles à leur parcours économique.",
+    "items": [
+      {
+        "id": "lectures",
+        "title": "Conférences et séminaires",
+        "description": "Rencontres avec des enseignants, experts et entrepreneurs autour de l’économie, de l’entrepreneuriat et du marketing."
+      },
+      {
+        "id": "workshops",
+        "title": "Ateliers de formation",
+        "description": "Formations pratiques en marketing digital, travail indépendant, photographie et montage vidéo."
+      },
+      {
+        "id": "field-trips",
+        "title": "Sorties sur le terrain",
+        "description": "Visites d’entreprises et d’institutions pour observer le fonctionnement du monde professionnel de près."
+      },
+      {
+        "id": "fairs",
+        "title": "Salons et grands événements",
+        "description": "Salons de l’emploi et de l’entrepreneuriat mettant les étudiants en contact direct avec les entreprises."
+      }
+    ]
+  },
+  "events": {
+    "title": "Événements à venir",
+    "subtitle": "Un programme riche vous attend, les détails seront annoncés bientôt.",
+    "badges": {
+      "featured": "Événement phare",
+      "open": "Ouvert à tous",
+      "registration": "Places limitées – sur inscription"
+    },
+    "controls": {
+      "prev": "Événement précédent",
+      "next": "Événement suivant",
+      "pause": "Mettre en pause le défilement automatique",
+      "play": "Reprendre le défilement automatique",
+      "goToSlide": "Aller à la diapositive {{index}}"
+    }
+  },
+  "faq": {
+    "title": "Questions fréquentes"
+  },
+  "join": {
+    "title": "Nous rejoindre",
+    "subtitle": "Inscrivez-vous dès maintenant et développez vos compétences au sein de l’Economics and Knowledge Club.",
+    "qrCaption": "Scannez le code ou cliquez pour vous inscrire",
+    "qrAriaLabel": "Ouvrir le formulaire d’inscription de l’Economics and Knowledge Club",
+    "ctaButton": "S’inscrire maintenant"
+  },
+  "footer": {
+    "clubNamePrimary": "Economics and Knowledge Club",
+    "clubNameSecondary": "نادي الاقتصاد والمعرفة",
+    "description": "Club scientifique étudiant dédié à l’économie, à l’entrepreneuriat et aux compétences professionnelles à l’Université de Mascara.",
+    "location": "Faculté des Sciences Économiques, Commerciales et des Sciences de Gestion, Université Mustapha Stambouli de Mascara",
+    "quickLinksTitle": "Liens rapides",
+    "mapTitle": "Localisation",
+    "mapIframeTitle": "Carte de la Faculté des Sciences Économiques, Commerciales et des Sciences de Gestion, Université Mustapha Stambouli de Mascara",
+    "openInMaps": "Ouvrir dans Google Maps",
+    "instagramLabel": "Page Instagram du club",
+    "facebookLabel": "Page Facebook du club",
+    "copyright": "© {{year}} Economics and Knowledge Club. Tous droits réservés."
+  },
+  "stickyCta": {
+    "label": "Nous rejoindre",
+    "ariaLabel": "Rejoindre le club via le formulaire d’inscription"
+  }
+}

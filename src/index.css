@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-tap-highlight-color: rgba(240, 156, 65, 0.2);
+    overflow-x: clip;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  html[dir='rtl'] body {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    line-height: 1.7;
+  }
+
+  html[dir='ltr'] body {
+    font-family: 'Inter', sans-serif;
+    line-height: 1.65;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #ffffff;
+    color: #334155;
+  }
+
+  a,
+  button,
+  summary,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+}
