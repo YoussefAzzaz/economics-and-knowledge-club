@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Award, BriefcaseBusiness, Lightbulb, Users } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
+import { SectionBackdrop } from '../components/SectionBackdrop';
 
 interface AboutReason {
   id: string;
@@ -15,9 +16,11 @@ export function About() {
   const reasons = t('about.reasons', { returnObjects: true }) as AboutReason[];
 
   return (
-    <section id="about" className="scroll-mt-24 overflow-x-clip bg-white py-20 sm:py-28">
-      <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-16">
+    <section id="about" className="relative scroll-mt-24 overflow-x-clip bg-white py-14 sm:py-28">
+      <SectionBackdrop variant="about" />
+
+      <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
           {/* Editorial Intro Column (item-by-item from start side) */}
           <div className="lg:col-span-5">
             <Reveal direction="start">
@@ -31,7 +34,7 @@ export function About() {
             </Reveal>
 
             <Reveal direction="start" delay={0.14}>
-              <p className="mt-6 max-w-[62ch] text-pretty text-base text-body sm:text-lg">
+              <p className="mt-5 max-w-[62ch] text-pretty text-base text-body sm:mt-6 sm:text-lg">
                 {t('about.intro')}
               </p>
             </Reveal>
@@ -45,20 +48,20 @@ export function About() {
               </h3>
             </Reveal>
 
-            <div className="mt-6 divide-y divide-navy-tint">
+            <div className="mt-5 divide-y divide-navy-tint sm:mt-6">
               {reasons.map((item, idx) => {
                 const IconComponent = REASON_ICONS[idx % REASON_ICONS.length];
                 return (
                   <Reveal
                     key={item.id}
                     direction={idx % 2 === 0 ? 'end' : 'start'}
-                    delay={0.04}
-                    className="py-5 first:pt-2 last:pb-0"
+                    delay={0.03}
+                    className="py-4 first:pt-2 last:pb-0 sm:py-5"
                   >
-                    <div className="flex items-start gap-4">
+                    <div className="flex items-start gap-3.5 sm:gap-4">
                       <span
                         aria-hidden="true"
-                        className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-tint text-navy-light"
+                        className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-tint text-navy-light sm:h-11 sm:w-11"
                       >
                         <IconComponent className="h-5 w-5" strokeWidth={1.75} />
                       </span>

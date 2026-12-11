@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, MapPin } from 'lucide-react';
 import { FaFacebookF, FaInstagram } from 'react-icons/fa6';
 import { SITE_CONFIG } from '../config';
@@ -17,11 +18,26 @@ const QUICK_LINKS = [
 
 export function Footer() {
   const { t } = useTranslation();
+  const prefersReducedMotion = useReducedMotion();
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="overflow-x-clip bg-navy pt-16 pb-10 text-white sm:pt-20">
-      <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
+    <footer className="relative overflow-x-clip bg-navy pt-14 pb-10 text-white sm:pt-20">
+      {/* Subtle drifting architectural aura on navy footer */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <motion.div
+          animate={prefersReducedMotion ? undefined : { x: [0, 20, 0], y: [0, -14, 0] }}
+          transition={prefersReducedMotion ? undefined : { duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-24 start-10 h-80 w-80 rounded-full bg-navy-light/35 blur-3xl"
+        />
+        <motion.div
+          animate={prefersReducedMotion ? undefined : { x: [0, -18, 0], y: [0, 14, 0] }}
+          transition={prefersReducedMotion ? undefined : { duration: 26, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-24 end-10 h-80 w-80 rounded-full bg-accent/10 blur-3xl"
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Club Identity & Socials */}
           <Reveal direction="start" className="lg:col-span-5">

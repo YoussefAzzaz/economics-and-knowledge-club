@@ -14,7 +14,7 @@ interface RevealProps {
   scale?: number;
 }
 
-const EASE_EXPO_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function Reveal({
   children,
@@ -33,8 +33,8 @@ export function Reveal({
     return <div className={className}>{children}</div>;
   }
 
-  const dist = distance ?? (direction === 'up' ? 24 : 46);
-  const initialScale = scale ?? (direction === 'up' ? 0.98 : 0.97);
+  const dist = distance ?? (direction === 'up' ? 26 : 52);
+  const initialScale = scale ?? (direction === 'up' ? 0.98 : 0.96);
 
   let x = 0;
   let y = 0;
@@ -63,8 +63,8 @@ export function Reveal({
       className={className}
       initial={{ opacity: 0, x, y, scale: initialScale }}
       whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      viewport={{ once: true, amount }}
-      transition={{ duration: 0.64, delay, ease: EASE_EXPO_OUT }}
+      viewport={{ once: false, amount }}
+      transition={{ duration: 0.85, delay, ease: EASE_SMOOTH }}
     >
       {children}
     </motion.div>
@@ -73,7 +73,7 @@ export function Reveal({
 
 /**
  * Determines horizontal reveal direction for grid items at the current viewport width:
- * - Mobile (1 col): alternates left and right item by item
+ * - Mobile (1 col): alternates left and right item by item with snappy minimal delay
  * - Tablet/Desktop (2 cols): left column from left, right column from right
  * - Desktop (3 cols): outer columns enter from their outer edges, middle column alternates left/right
  */
@@ -90,7 +90,7 @@ export function useGridItemReveal(maxCols: 2 | 3) {
     if (cols === 1) {
       return {
         direction: index % 2 === 0 ? 'left' : 'right',
-        delay: 0.04,
+        delay: 0.03,
       };
     }
 
@@ -98,22 +98,21 @@ export function useGridItemReveal(maxCols: 2 | 3) {
       const col = index % 2;
       return {
         direction: col === 0 ? 'start' : 'end',
-        delay: col * 0.09,
+        delay: col * 0.08,
       };
     }
 
-    // 3 columns on desktop
     const col = index % 3;
     const row = Math.floor(index / 3);
     if (col === 0) {
       return { direction: 'start', delay: 0 };
     }
     if (col === 2) {
-      return { direction: 'end', delay: 0.14 };
+      return { direction: 'end', delay: 0.12 };
     }
     return {
       direction: row % 2 === 0 ? 'left' : 'right',
-      delay: 0.07,
+      delay: 0.06,
     };
   };
 }

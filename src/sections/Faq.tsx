@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { FAQ_ITEMS } from '../data/faq';
 import type { SupportedLanguage } from '../data/events';
 import { Reveal } from '../components/Reveal';
+import { SectionBackdrop } from '../components/SectionBackdrop';
 
 export function Faq() {
   const { t, i18n } = useTranslation();
@@ -18,8 +19,10 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" className="scroll-mt-24 overflow-x-clip bg-navy-tint py-20 sm:py-28">
-      <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
+    <section id="faq" className="relative scroll-mt-24 overflow-x-clip bg-navy-tint py-14 sm:py-28">
+      <SectionBackdrop variant="faq" />
+
+      <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <Reveal direction="left">
             <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
@@ -31,7 +34,7 @@ export function Faq() {
           </Reveal>
         </div>
 
-        <div className="mx-auto mt-12 max-w-[820px] space-y-3.5">
+        <div className="mx-auto mt-8 max-w-[820px] space-y-3 sm:mt-12 sm:space-y-3.5">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openId === item.id;
             const buttonId = `faq-trigger-${item.id}`;
@@ -41,7 +44,7 @@ export function Faq() {
               <Reveal
                 key={item.id}
                 direction={idx % 2 === 0 ? 'left' : 'right'}
-                delay={0.04}
+                delay={0.03}
               >
                 <div
                   className={`overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow] duration-200 ${
@@ -57,7 +60,7 @@ export function Faq() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => handleToggle(item.id)}
-                      className="flex min-h-[60px] w-full items-center justify-between gap-4 px-6 py-4 text-start text-base font-bold text-navy transition-colors duration-150 hover:text-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-7 sm:text-lg"
+                      className="flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-3.5 text-start text-[15px] font-bold text-navy transition-colors duration-150 hover:text-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:min-h-[60px] sm:gap-4 sm:px-7 sm:py-4 sm:text-lg"
                     >
                       <span>{item.question[lang]}</span>
                       <ChevronDown
@@ -91,10 +94,10 @@ export function Faq() {
                             ? { opacity: 0 }
                             : { height: 0, opacity: 0 }
                         }
-                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                         className="overflow-hidden"
                       >
-                        <div className="border-t border-navy-tint px-6 pb-5 pt-3.5 sm:px-7 sm:pb-6">
+                        <div className="border-t border-navy-tint px-4 pb-4 pt-3 sm:px-7 sm:pb-6 sm:pt-3.5">
                           <p className="max-w-[68ch] text-pretty text-sm text-body sm:text-base">
                             {item.answer[lang]}
                           </p>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'framer-motion';
 import { Navbar } from './components/Navbar';
+import { CursorTheme } from './components/CursorTheme';
 import { StickyJoinButton } from './components/StickyJoinButton';
 import { Hero } from './sections/Hero';
 import { About } from './sections/About';
@@ -67,6 +68,9 @@ export function App() {
       >
         {t('meta.skipToContent')}
       </a>
+
+      {/* Interactive Desktop Cursor Theme */}
+      <CursorTheme />
 
       {/* 1. Sticky Navbar */}
       <Navbar />

@@ -4,6 +4,7 @@ import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
 import { QrCodeCard } from '../components/QrCodeCard';
 import { Reveal } from '../components/Reveal';
+import { SectionBackdrop } from '../components/SectionBackdrop';
 
 interface JoinUsProps {
   sectionRef: RefObject<HTMLElement>;
@@ -18,9 +19,11 @@ export function JoinUs({ sectionRef }: JoinUsProps) {
     <section
       id="join"
       ref={sectionRef}
-      className="scroll-mt-24 overflow-x-clip bg-white py-20 sm:py-28"
+      className="relative scroll-mt-24 overflow-x-clip bg-white py-14 sm:py-28"
     >
-      <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
+      <SectionBackdrop variant="join" />
+
+      <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
           <Reveal direction="left">
             <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
@@ -38,7 +41,7 @@ export function JoinUs({ sectionRef }: JoinUsProps) {
             </p>
           </Reveal>
 
-          <Reveal direction="left" delay={0.08} className="mt-10">
+          <Reveal direction="left" delay={0.08} className="mt-8 sm:mt-10">
             <QrCodeCard
               caption={t('join.qrCaption')}
               ariaLabel={t('join.qrAriaLabel')}
@@ -50,7 +53,7 @@ export function JoinUs({ sectionRef }: JoinUsProps) {
               href={SITE_CONFIG.registrationFormUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-9 inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-2xl bg-accent px-10 py-4 text-base font-bold text-navy shadow-[0_8px_26px_rgba(240,156,65,0.32)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-[0_12px_34px_rgba(240,156,65,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:text-lg"
+              className="mt-8 inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-2xl bg-accent px-10 py-4 text-base font-bold text-navy shadow-[0_8px_26px_rgba(240,156,65,0.32)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-[0_12px_34px_rgba(240,156,65,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:mt-9 sm:text-lg"
             >
               <span>{t('join.ctaButton')}</span>
               <ArrowIcon className="h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
