@@ -7,15 +7,15 @@ interface BrandLogoProps {
 
 const SIZE_MAP = {
   sm: {
-    box: 'h-10 w-10 rounded-xl',
+    box: 'h-10 w-10 rounded-xl p-0.5',
     px: 40,
   },
   md: {
-    box: 'h-11 w-11 rounded-xl',
+    box: 'h-11 w-11 rounded-xl p-0.5',
     px: 44,
   },
   lg: {
-    box: 'h-20 w-20 sm:h-24 sm:w-24 rounded-2xl',
+    box: 'h-20 w-20 sm:h-24 sm:w-24 rounded-2xl p-1',
     px: 96,
   },
 } as const;
@@ -37,14 +37,14 @@ export function BrandLogo({
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden ${dims.box} ${ringClass}`}
     >
       <img
-        src={`${import.meta.env.BASE_URL}logo.png`}
+        src={`${import.meta.env.BASE_URL}logo.svg`}
         alt={alt}
         width={dims.px}
         height={dims.px}
         fetchPriority={priority ? 'high' : undefined}
         loading={priority ? undefined : 'lazy'}
         decoding="async"
-        className="h-full w-full scale-[1.48] object-cover select-none"
+        className="h-full w-full object-contain select-none"
       />
     </span>
   );

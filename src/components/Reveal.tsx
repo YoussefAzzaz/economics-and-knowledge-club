@@ -66,7 +66,7 @@ export function Reveal({
       className={className}
       initial={{ opacity: 0, x, y }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: false, amount }}
+      viewport={{ once: true, amount }}
       transition={{ duration, delay: isMobile ? 0 : delay, ease: EASE_SMOOTH }}
     >
       {children}

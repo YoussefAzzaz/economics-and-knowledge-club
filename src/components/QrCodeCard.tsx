@@ -22,7 +22,7 @@ export function QrCodeCard({ caption, ariaLabel }: QrCodeCardProps) {
       height: 232,
       type: 'svg',
       data: SITE_CONFIG.registrationFormUrl,
-      image: `${import.meta.env.BASE_URL}logo.png`,
+      image: `${import.meta.env.BASE_URL}logo.svg`,
       margin: 6,
       qrOptions: {
         errorCorrectionLevel: 'H',
@@ -52,8 +52,8 @@ export function QrCodeCard({ caption, ariaLabel }: QrCodeCardProps) {
       imageOptions: {
         crossOrigin: 'anonymous',
         hideBackgroundDots: true,
-        imageSize: 0.38,
-        margin: 2,
+        imageSize: 0.34,
+        margin: 4,
       },
     });
 

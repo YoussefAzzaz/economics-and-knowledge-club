@@ -50,7 +50,7 @@ function EventsCarouselBody({
   const { t } = useTranslation();
   const isRtl = direction === 'rtl';
   const viewportWrapperRef = useRef<HTMLDivElement>(null);
-  const carouselInView = useInView(viewportWrapperRef, { once: false, amount: 0.1 });
+  const carouselInView = useInView(viewportWrapperRef, { once: true, amount: 0.12 });
 
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
@@ -107,14 +107,10 @@ function EventsCarouselBody({
   }, [emblaApi, onSelect]);
 
   useEffect(() => {
-    if (!emblaApi || prefersReducedMotion) return;
+    if (!emblaApi || prefersReducedMotion || !carouselInView) return;
     const autoplay = emblaApi.plugins()?.autoplay;
-    if (!autoplay) return;
-
-    if (carouselInView && !autoplay.isPlaying()) {
+    if (autoplay && !autoplay.isPlaying()) {
       autoplay.play();
-    } else if (!carouselInView && autoplay.isPlaying()) {
-      autoplay.stop();
     }
   }, [emblaApi, carouselInView, prefersReducedMotion]);
 

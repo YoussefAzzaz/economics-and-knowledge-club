@@ -44,30 +44,46 @@ export function Goals() {
           </Reveal>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-3.5 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Vertical connector timeline on mobile (< md), 3x2 card grid on tablet/desktop (md+) */}
+        <div className="mt-8 sm:mt-12 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-3">
           {items.map((goal, idx) => {
             const IconComponent = GOAL_ICONS[idx % GOAL_ICONS.length];
             const { direction, delay } = getItemMotion(idx);
+            const isLast = idx === items.length - 1;
 
             return (
-              <Reveal key={goal.id} direction={direction} delay={delay} className="h-full">
-                <article className="flex h-full flex-row items-start gap-3.5 rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_2px_12px_rgba(12,49,101,0.04)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-navy-light/35 hover:shadow-[0_10px_28px_rgba(12,49,101,0.08)] sm:flex-col sm:gap-0 sm:p-8">
+              <div
+                key={goal.id}
+                className="relative pb-7 last:pb-0 md:h-full md:pb-0"
+              >
+                {/* Mobile vertical connector spine between consecutive nodes */}
+                {!isLast ? (
                   <span
                     aria-hidden="true"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-tint text-navy-light sm:h-12 sm:w-12"
-                  >
-                    <IconComponent className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={1.75} />
-                  </span>
-                  <div className="min-w-0 sm:mt-5">
-                    <h3 className="text-balance text-base font-bold leading-snug text-navy sm:text-xl">
-                      {goal.title}
-                    </h3>
-                    <p className="mt-1 text-pretty text-sm leading-relaxed text-body sm:mt-2 sm:text-base">
-                      {goal.description}
-                    </p>
-                  </div>
-                </article>
-              </Reveal>
+                    className="absolute bottom-1 start-[21px] top-12 w-0.5 bg-gradient-to-b from-accent/70 via-navy-light/30 to-navy-light/20 md:hidden"
+                  />
+                ) : null}
+
+                <Reveal direction={direction} delay={delay} className="md:h-full">
+                  <article className="relative flex items-start gap-4 md:h-full md:flex-col md:gap-0 md:rounded-2xl md:border md:border-navy/10 md:bg-white md:p-8 md:shadow-[0_2px_12px_rgba(12,49,101,0.04)] md:transition-[transform,box-shadow,border-color] md:duration-200 md:hover:-translate-y-0.5 md:hover:border-navy-light/35 md:hover:shadow-[0_10px_28px_rgba(12,49,101,0.08)]">
+                    <span
+                      aria-hidden="true"
+                      className="relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-navy shadow-[0_3px_12px_rgba(12,49,101,0.1)] ring-2 ring-accent/55 md:h-12 md:w-12 md:rounded-xl md:bg-navy-tint md:text-navy-light md:shadow-none md:ring-0"
+                    >
+                      <IconComponent className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.75} />
+                    </span>
+
+                    <div className="min-w-0 pt-0.5 md:mt-5 md:pt-0">
+                      <h3 className="text-balance text-base font-bold leading-snug text-navy md:text-xl">
+                        {goal.title}
+                      </h3>
+                      <p className="mt-1 text-pretty text-sm leading-relaxed text-body md:mt-2 md:text-base">
+                        {goal.description}
+                      </p>
+                    </div>
+                  </article>
+                </Reveal>
+              </div>
             );
           })}
         </div>
