@@ -25,17 +25,14 @@ export function JoinUs({ sectionRef }: JoinUsProps) {
 
       <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
-          <Reveal direction="left">
+          <Reveal direction="left" className="flex flex-col items-center">
             <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
               {t('join.title')}
             </h2>
-          </Reveal>
-
-          <Reveal direction="right" delay={0.05}>
             <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
           </Reveal>
 
-          <Reveal direction="right" delay={0.08}>
+          <Reveal direction="right" delay={0.06}>
             <p className="mt-5 max-w-[58ch] text-pretty text-base text-body sm:text-lg">
               {t('join.subtitle')}
             </p>

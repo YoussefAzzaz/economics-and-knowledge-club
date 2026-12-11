@@ -40,8 +40,6 @@ export function Goals() {
             <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
               {t('goals.title')}
             </h2>
-          </Reveal>
-          <Reveal direction="end" delay={0.07}>
             <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
           </Reveal>
         </div>

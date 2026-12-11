@@ -26,11 +26,9 @@ export function Activities() {
             <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
               {t('activities.title')}
             </h2>
-          </Reveal>
-          <Reveal direction="start" delay={0.07}>
             <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
           </Reveal>
-          <Reveal direction="end" delay={0.12}>
+          <Reveal direction="end" delay={0.08}>
             <p className="mt-5 max-w-[68ch] text-pretty text-base text-body sm:mt-6 sm:text-lg">
               {t('activities.subtitle')}
             </p>

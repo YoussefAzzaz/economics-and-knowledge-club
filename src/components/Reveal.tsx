@@ -11,7 +11,6 @@ interface RevealProps {
   direction?: RevealDirection;
   distance?: number;
   amount?: number;
-  scale?: number;
 }
 
 const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -23,18 +22,22 @@ export function Reveal({
   direction = 'up',
   distance,
   amount = 0.14,
-  scale,
 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion();
   const { i18n } = useTranslation();
   const isRtl = (i18n.resolvedLanguage || 'ar') === 'ar';
+  const [isMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
 
   if (prefersReducedMotion) {
     return <div className={className}>{children}</div>;
   }
 
-  const dist = distance ?? (direction === 'up' ? 26 : 52);
-  const initialScale = scale ?? (direction === 'up' ? 0.98 : 0.96);
+  // Tighter displacement and snappier GPU-composited duration on mobile for 60fps smoothness
+  const defaultDist = direction === 'up' ? (isMobile ? 16 : 24) : isMobile ? 26 : 46;
+  const dist = distance ?? defaultDist;
+  const duration = isMobile ? 0.48 : 0.68;
 
   let x = 0;
   let y = 0;
@@ -61,10 +64,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, x, y, scale: initialScale }}
-      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      initial={{ opacity: 0, x, y }}
+      whileInView={{ opacity: 1, x: 0, y: 0 }}
       viewport={{ once: false, amount }}
-      transition={{ duration: 0.85, delay, ease: EASE_SMOOTH }}
+      transition={{ duration, delay: isMobile ? 0 : delay, ease: EASE_SMOOTH }}
     >
       {children}
     </motion.div>
@@ -73,7 +76,7 @@ export function Reveal({
 
 /**
  * Determines horizontal reveal direction for grid items at the current viewport width:
- * - Mobile (1 col): alternates left and right item by item with snappy minimal delay
+ * - Mobile (1 col): alternates left and right item by item
  * - Tablet/Desktop (2 cols): left column from left, right column from right
  * - Desktop (3 cols): outer columns enter from their outer edges, middle column alternates left/right
  */
@@ -90,7 +93,7 @@ export function useGridItemReveal(maxCols: 2 | 3) {
     if (cols === 1) {
       return {
         direction: index % 2 === 0 ? 'left' : 'right',
-        delay: 0.03,
+        delay: 0,
       };
     }
 

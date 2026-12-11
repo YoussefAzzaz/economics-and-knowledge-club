@@ -47,7 +47,7 @@ export function Navbar() {
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color] duration-200 ${
         solidBar
-          ? 'border-b border-navy-tint bg-white/95 shadow-[0_4px_24px_rgba(12,49,101,0.08)] backdrop-blur-md'
+          ? 'border-b border-navy-tint bg-white/[0.98] shadow-[0_4px_24px_rgba(12,49,101,0.08)]'
           : 'border-b border-transparent bg-transparent'
       }`}
     >

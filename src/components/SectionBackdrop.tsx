@@ -1,19 +1,26 @@
-import { motion, useReducedMotion } from 'framer-motion';
-
 export type SectionBackdropVariant = 'about' | 'goals' | 'activities' | 'faq' | 'join';
 
 interface SectionBackdropProps {
   variant: SectionBackdropVariant;
 }
 
-export function SectionBackdrop({ variant }: SectionBackdropProps) {
-  const prefersReducedMotion = useReducedMotion();
+const TINT_ORB_STYLE = {
+  background: 'radial-gradient(circle, rgba(232,238,247,0.95) 0%, rgba(232,238,247,0) 70%)',
+} as const;
 
+const ACCENT_ORB_STYLE = {
+  background: 'radial-gradient(circle, rgba(240,156,65,0.14) 0%, rgba(240,156,65,0) 70%)',
+} as const;
+
+const WHITE_ORB_STYLE = {
+  background: 'radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 70%)',
+} as const;
+
+export function SectionBackdrop({ variant }: SectionBackdropProps) {
   if (variant === 'about') {
     return (
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Faint blueprint dot matrix */}
-        <svg className="absolute inset-0 h-full w-full opacity-[0.06]" xmlns="http://www.w3.org/2000/svg">
+        <svg className="absolute inset-0 h-full w-full opacity-[0.055]" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="ekc-about-dots" width="32" height="32" patternUnits="userSpaceOnUse">
               <circle cx="2" cy="2" r="1.2" fill="#0C3165" />
@@ -22,26 +29,20 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
           <rect width="100%" height="100%" fill="url(#ekc-about-dots)" />
         </svg>
 
-        {/* Soft tinted equilibrium glow */}
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, 18, 0], y: [0, -14, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-24 -end-20 h-80 w-80 rounded-full bg-navy-tint/85 blur-3xl"
+        <div
+          style={TINT_ORB_STYLE}
+          className="ekc-animate-drift absolute -top-24 -end-20 h-96 w-96 rounded-full"
         />
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, -16, 0], y: [0, 14, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -bottom-24 -start-16 h-72 w-72 rounded-full bg-accent/10 blur-3xl"
+        <div
+          style={ACCENT_ORB_STYLE}
+          className="ekc-animate-drift-reverse absolute -bottom-24 -start-16 h-80 w-80 rounded-full"
         />
 
-        {/* Equilibrium rings & thin supply/demand curve */}
-        <motion.svg
+        <svg
           viewBox="0 0 1200 600"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          animate={prefersReducedMotion ? undefined : { y: [-8, 8, -8] }}
-          transition={prefersReducedMotion ? undefined : { duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute inset-0 h-full w-full opacity-90"
+          className="ekc-animate-drift absolute inset-0 h-full w-full opacity-90"
           preserveAspectRatio="xMidYMid slice"
         >
           <circle cx="1060" cy="140" r="190" stroke="#1E4F8F" strokeOpacity="0.08" strokeWidth="1.25" />
@@ -53,7 +54,7 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
             strokeWidth="1.5"
           />
           <circle cx="740" cy="210" r="4.5" fill="#F09C41" fillOpacity="0.45" />
-        </motion.svg>
+        </svg>
       </div>
     );
   }
@@ -61,26 +62,20 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
   if (variant === 'goals') {
     return (
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Soft floating white luminous orbs over #E8EEF7 */}
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, 24, 0], y: [0, 16, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 19, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-20 start-10 h-80 w-80 rounded-full bg-white/70 blur-3xl"
+        <div
+          style={WHITE_ORB_STYLE}
+          className="ekc-animate-drift absolute -top-20 start-10 h-96 w-96 rounded-full"
         />
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, -20, 0], y: [0, -18, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 24, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -bottom-24 end-12 h-96 w-96 rounded-full bg-white/65 blur-3xl"
+        <div
+          style={WHITE_ORB_STYLE}
+          className="ekc-animate-drift-reverse absolute -bottom-24 end-12 h-[26rem] w-[26rem] rounded-full"
         />
 
-        {/* Rising step trajectory & grid axis */}
-        <motion.svg
+        <svg
           viewBox="0 0 1200 600"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          animate={prefersReducedMotion ? undefined : { x: [-10, 10, -10] }}
-          transition={prefersReducedMotion ? undefined : { duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute inset-0 h-full w-full"
+          className="ekc-animate-drift absolute inset-0 h-full w-full"
           preserveAspectRatio="xMidYMid slice"
         >
           <polyline
@@ -94,7 +89,7 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
           <rect x="960" y="420" width="26" height="80" rx="6" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="1.5" />
           <rect x="1002" y="388" width="26" height="112" rx="6" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="1.5" />
           <rect x="1044" y="346" width="26" height="154" rx="6" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="1.5" />
-        </motion.svg>
+        </svg>
       </div>
     );
   }
@@ -102,26 +97,20 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
   if (variant === 'activities') {
     return (
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Soft geometric rounded cards & tint glow */}
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, -22, 0], y: [0, 16, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 21, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute top-12 -end-20 h-80 w-80 rounded-full bg-navy-tint/85 blur-3xl"
+        <div
+          style={TINT_ORB_STYLE}
+          className="ekc-animate-drift-reverse absolute top-12 -end-20 h-96 w-96 rounded-full"
         />
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, 18, 0], y: [0, -14, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 17, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute bottom-6 -start-16 h-72 w-72 rounded-full bg-accent/10 blur-3xl"
+        <div
+          style={ACCENT_ORB_STYLE}
+          className="ekc-animate-drift absolute bottom-6 -start-16 h-80 w-80 rounded-full"
         />
 
-        {/* Subtle network connection nodes */}
-        <motion.svg
+        <svg
           viewBox="0 0 1200 600"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          animate={prefersReducedMotion ? undefined : { y: [8, -8, 8] }}
-          transition={prefersReducedMotion ? undefined : { duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute inset-0 h-full w-full"
+          className="ekc-animate-drift absolute inset-0 h-full w-full"
           preserveAspectRatio="xMidYMid slice"
         >
           <path
@@ -141,7 +130,7 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
           <circle cx="590" cy="120" r="4" stroke="#0C3165" strokeOpacity="0.18" strokeWidth="1.5" />
           <circle cx="860" cy="210" r="4" fill="#1E4F8F" fillOpacity="0.22" />
           <circle cx="650" cy="500" r="4.5" fill="#F09C41" fillOpacity="0.35" />
-        </motion.svg>
+        </svg>
       </div>
     );
   }
@@ -149,25 +138,20 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
   if (variant === 'faq') {
     return (
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, 20, 0], y: [0, -16, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute top-10 -start-16 h-80 w-80 rounded-full bg-white/75 blur-3xl"
+        <div
+          style={WHITE_ORB_STYLE}
+          className="ekc-animate-drift absolute top-10 -start-16 h-96 w-96 rounded-full"
         />
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { x: [0, -18, 0], y: [0, 18, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 23, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute bottom-8 -end-16 h-80 w-80 rounded-full bg-white/70 blur-3xl"
+        <div
+          style={WHITE_ORB_STYLE}
+          className="ekc-animate-drift-reverse absolute bottom-8 -end-16 h-96 w-96 rounded-full"
         />
 
-        {/* Delicate flowing curves + floating rounded geometric frames */}
-        <motion.svg
+        <svg
           viewBox="0 0 1200 600"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          animate={prefersReducedMotion ? undefined : { y: [-7, 7, -7] }}
-          transition={prefersReducedMotion ? undefined : { duration: 19, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute inset-0 h-full w-full"
+          className="ekc-animate-drift absolute inset-0 h-full w-full"
           preserveAspectRatio="xMidYMid slice"
         >
           <path
@@ -203,24 +187,23 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
             strokeOpacity="0.3"
             strokeWidth="1.5"
           />
-        </motion.svg>
+        </svg>
       </div>
     );
   }
 
-  // variant === 'join'
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute start-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-navy-tint/60 blur-3xl" />
+      <div
+        style={TINT_ORB_STYLE}
+        className="absolute start-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+      />
 
-      {/* Slowly rotating orbital rings centered behind QR & CTA */}
-      <motion.svg
+      <svg
         viewBox="0 0 800 800"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        animate={prefersReducedMotion ? undefined : { rotate: 360 }}
-        transition={prefersReducedMotion ? undefined : { duration: 64, repeat: Infinity, ease: 'linear' }}
-        className="absolute start-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 sm:h-[780px] sm:w-[780px]"
+        className="ekc-animate-spin absolute start-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 sm:h-[780px] sm:w-[780px]"
       >
         <circle cx="400" cy="400" r="240" stroke="#1E4F8F" strokeOpacity="0.09" strokeDasharray="8 10" strokeWidth="1.5" />
         <circle cx="400" cy="400" r="320" stroke="#0C3165" strokeOpacity="0.06" strokeWidth="1.25" />
@@ -233,7 +216,7 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
         />
         <circle cx="640" cy="400" r="5" fill="#F09C41" fillOpacity="0.55" />
         <circle cx="160" cy="400" r="4" fill="#1E4F8F" fillOpacity="0.35" />
-      </motion.svg>
+      </svg>
     </div>
   );
 }

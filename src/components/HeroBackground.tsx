@@ -1,8 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion';
-
 export function HeroBackground() {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
     <div
       aria-hidden="true"
@@ -18,27 +14,8 @@ export function HeroBackground() {
         <rect width="100%" height="100%" fill="url(#ekc-dot-grid)" />
       </svg>
 
-      {/* Slow drifting economic line chart & curves */}
-      <motion.div
-        className="absolute -inset-x-8 inset-y-0"
-        animate={
-          prefersReducedMotion
-            ? undefined
-            : {
-                x: [-14, 14, -14],
-                y: [-8, 10, -8],
-              }
-        }
-        transition={
-          prefersReducedMotion
-            ? undefined
-            : {
-                duration: 24,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }
-        }
-      >
+      {/* Slow drifting economic line chart & curves (CSS compositor animation on md+) */}
+      <div className="ekc-animate-drift absolute -inset-x-8 inset-y-0">
         <svg
           viewBox="0 0 1440 800"
           fill="none"
@@ -91,35 +68,17 @@ export function HeroBackground() {
             strokeWidth="1.25"
           />
         </svg>
-      </motion.div>
+      </div>
 
-      {/* Outlined rising bar columns (bottom corner, very slow vertical drift) */}
-      <motion.div
-        className="absolute bottom-10 end-8 hidden opacity-[0.14] sm:block lg:end-16"
-        animate={
-          prefersReducedMotion
-            ? undefined
-            : {
-                y: [0, -12, 0],
-              }
-        }
-        transition={
-          prefersReducedMotion
-            ? undefined
-            : {
-                duration: 18,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }
-        }
-      >
+      {/* Outlined rising bar columns (bottom corner, CSS drift on md+) */}
+      <div className="ekc-animate-drift-reverse absolute bottom-10 end-8 hidden opacity-[0.14] sm:block lg:end-16">
         <svg width="200" height="160" viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="16" y="96" width="28" height="56" rx="5" stroke="#FFFFFF" strokeWidth="1.5" />
           <rect x="62" y="70" width="28" height="82" rx="5" stroke="#FFFFFF" strokeWidth="1.5" />
           <rect x="108" y="42" width="28" height="110" rx="5" stroke="#FFFFFF" strokeWidth="1.5" />
           <rect x="154" y="14" width="28" height="138" rx="5" stroke="#FFFFFF" strokeWidth="1.5" />
         </svg>
-      </motion.div>
+      </div>
     </div>
   );
 }

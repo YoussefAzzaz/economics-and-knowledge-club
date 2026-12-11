@@ -21,19 +21,16 @@ export function About() {
 
       <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
-          {/* Editorial Intro Column (item-by-item from start side) */}
+          {/* Editorial Intro Column */}
           <div className="lg:col-span-5">
             <Reveal direction="start">
               <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
                 {t('about.title')}
               </h2>
-            </Reveal>
-
-            <Reveal direction="start" delay={0.07}>
               <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
             </Reveal>
 
-            <Reveal direction="start" delay={0.14}>
+            <Reveal direction="start" delay={0.08}>
               <p className="mt-5 max-w-[62ch] text-pretty text-base text-body sm:mt-6 sm:text-lg">
                 {t('about.intro')}
               </p>

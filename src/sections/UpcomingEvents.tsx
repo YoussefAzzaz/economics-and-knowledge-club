@@ -145,8 +145,8 @@ function EventsCarouselBody({
 
   const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
   const NextIcon = isRtl ? ChevronLeft : ChevronRight;
-  const startOffset = isRtl ? 44 : -44;
-  const endOffset = isRtl ? -44 : 44;
+  const startOffset = isRtl ? 32 : -32;
+  const endOffset = isRtl ? -32 : 32;
   const easeSmooth: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
   const desktopControlsContent = (
@@ -156,7 +156,7 @@ function EventsCarouselBody({
           type="button"
           onClick={toggleAutoplay}
           aria-label={isPlaying ? t('events.controls.pause') : t('events.controls.play')}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/50 bg-white/30 text-navy backdrop-blur-md transition-colors duration-200 hover:bg-white/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/50 bg-white/35 text-navy transition-colors duration-200 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
         >
           {isPlaying ? (
             <Pause className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -170,7 +170,7 @@ function EventsCarouselBody({
         type="button"
         onClick={scrollPrev}
         aria-label={t('events.controls.prev')}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/50 bg-white/30 text-navy backdrop-blur-md transition-colors duration-200 hover:bg-white/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/50 bg-white/35 text-navy transition-colors duration-200 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
       >
         <PrevIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
       </button>
@@ -179,7 +179,7 @@ function EventsCarouselBody({
         type="button"
         onClick={scrollNext}
         aria-label={t('events.controls.next')}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/50 bg-white/30 text-navy backdrop-blur-md transition-colors duration-200 hover:bg-white/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/50 bg-white/35 text-navy transition-colors duration-200 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
       >
         <NextIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
       </button>
@@ -230,7 +230,7 @@ function EventsCarouselBody({
           <motion.div
             initial={{ opacity: 0, x: endOffset }}
             animate={carouselInView ? { opacity: 1, x: 0 } : { opacity: 0, x: endOffset }}
-            transition={{ duration: 0.8, delay: 0.08, ease: easeSmooth }}
+            transition={{ duration: 0.62, delay: 0.06, ease: easeSmooth }}
             className="hidden items-center gap-2.5 md:flex"
           >
             {desktopControlsContent}
@@ -250,7 +250,7 @@ function EventsCarouselBody({
                   : t('events.badges.registration');
 
               const cardElement = (
-                <article className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-white/20 p-4 text-navy shadow-[0_10px_32px_rgba(12,49,101,0.1)] backdrop-blur-xl transition-[background-color,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/30 sm:rounded-3xl sm:p-7">
+                <article className="flex h-full flex-col justify-between rounded-2xl border border-white/40 bg-white/25 p-4 text-navy shadow-[0_10px_32px_rgba(12,49,101,0.1)] transition-[background-color,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/30 md:bg-white/20 md:backdrop-blur-xl sm:rounded-3xl sm:p-7">
                   <div>
                     {/* Top row: Icon + Date/Featured badges */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -311,18 +311,16 @@ function EventsCarouselBody({
                       initial={{
                         opacity: 0,
                         x: idx % 2 === 0 ? startOffset : endOffset,
-                        scale: 0.96,
                       }}
                       animate={
                         carouselInView
-                          ? { opacity: 1, x: 0, scale: 1 }
+                          ? { opacity: 1, x: 0 }
                           : {
                               opacity: 0,
                               x: idx % 2 === 0 ? startOffset : endOffset,
-                              scale: 0.96,
                             }
                       }
-                      transition={{ duration: 0.85, delay: idx * 0.08, ease: easeSmooth }}
+                      transition={{ duration: 0.56, delay: idx * 0.06, ease: easeSmooth }}
                     >
                       {cardElement}
                     </motion.div>
@@ -345,7 +343,7 @@ function EventsCarouselBody({
         <motion.div
           initial={{ opacity: 0, x: startOffset }}
           animate={carouselInView ? { opacity: 1, x: 0 } : { opacity: 0, x: startOffset }}
-          transition={{ duration: 0.8, delay: 0.12, ease: easeSmooth }}
+          transition={{ duration: 0.58, delay: 0.08, ease: easeSmooth }}
           className="mt-7 hidden items-center justify-center gap-0 md:flex"
         >
           {paginationDotsContent}
@@ -367,28 +365,31 @@ export function UpcomingEvents() {
       className="scroll-mt-24 overflow-x-clip bg-white px-2.5 py-8 sm:px-6 sm:py-14 lg:px-8"
     >
       <div className="relative mx-auto max-w-showcase overflow-hidden rounded-3xl bg-accent px-4 py-9 shadow-[0_20px_54px_rgba(240,156,65,0.25)] sm:rounded-[2.5rem] sm:px-10 sm:py-16 lg:px-14 lg:py-20">
-        {/* Soft palette-compliant depth wash + slowly drifting blurred circles behind glass cards */}
+        {/* Soft palette-compliant depth wash + zero-filter radial circles behind glass cards */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/15 via-transparent to-navy/15"
         />
-        <motion.div
+        <div
           aria-hidden="true"
-          animate={prefersReducedMotion ? undefined : { x: [0, 28, 0], y: [0, 18, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-20 start-10 h-72 w-72 rounded-full bg-white/45 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 70%)',
+          }}
+          className="ekc-animate-drift pointer-events-none absolute -top-20 start-10 h-80 w-80 rounded-full"
         />
-        <motion.div
+        <div
           aria-hidden="true"
-          animate={prefersReducedMotion ? undefined : { x: [0, -24, 0], y: [0, -18, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -bottom-24 start-1/3 h-80 w-80 rounded-full bg-navy/15 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, rgba(12,49,101,0.18) 0%, rgba(12,49,101,0) 70%)',
+          }}
+          className="ekc-animate-drift-reverse pointer-events-none absolute -bottom-24 start-1/3 h-96 w-96 rounded-full"
         />
-        <motion.div
+        <div
           aria-hidden="true"
-          animate={prefersReducedMotion ? undefined : { x: [0, -22, 0], y: [0, 22, 0] }}
-          transition={prefersReducedMotion ? undefined : { duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -end-16 top-16 h-72 w-72 rounded-full bg-white/40 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 70%)',
+          }}
+          className="ekc-animate-drift pointer-events-none absolute -end-16 top-16 h-80 w-80 rounded-full"
         />
 
         <div className="relative z-10">

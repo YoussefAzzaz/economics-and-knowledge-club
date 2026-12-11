@@ -29,6 +29,14 @@
     overflow-x: clip;
     background-color: #ffffff;
     color: #334155;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   a,
@@ -36,5 +44,49 @@
   summary,
   [role='button'] {
     touch-action: manipulation;
+  }
+}
+
+@keyframes ekc-drift-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0);
+  }
+}
+
+@keyframes ekc-drift-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-14px, 10px, 0);
+  }
+}
+
+@keyframes ekc-spin-slow {
+  from {
+    transform: translate3d(-50%, -50%, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(-50%, -50%, 0) rotate(360deg);
+  }
+}
+
+/* Run ambient backdrop animations on desktop/tablet only to keep mobile scrolling locked at 60fps */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ekc-animate-drift {
+    animation: ekc-drift-slow 22s ease-in-out infinite;
+  }
+
+  .ekc-animate-drift-reverse {
+    animation: ekc-drift-reverse 25s ease-in-out infinite;
+  }
+
+  .ekc-animate-spin {
+    animation: ekc-spin-slow 64s linear infinite;
   }
 }
