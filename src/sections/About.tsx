@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Award, BriefcaseBusiness, Lightbulb, Users } from 'lucide-react';
-import { Reveal, StaggerGroup, StaggerItem } from '../components/Reveal';
+import { Reveal } from '../components/Reveal';
 
 interface AboutReason {
   id: string;
@@ -15,34 +15,44 @@ export function About() {
   const reasons = t('about.reasons', { returnObjects: true }) as AboutReason[];
 
   return (
-    <section id="about" className="scroll-mt-24 bg-white py-20 sm:py-28">
+    <section id="about" className="scroll-mt-24 overflow-x-clip bg-white py-20 sm:py-28">
       <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-16">
-          {/* Editorial Intro Column */}
-          <Reveal className="lg:col-span-5">
-            <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
-              {t('about.title')}
-            </h2>
-            <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
-            <p className="mt-6 max-w-[62ch] text-pretty text-base text-body sm:text-lg">
-              {t('about.intro')}
-            </p>
-          </Reveal>
+          {/* Editorial Intro Column (item-by-item from start side) */}
+          <div className="lg:col-span-5">
+            <Reveal direction="start">
+              <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
+                {t('about.title')}
+              </h2>
+            </Reveal>
 
-          {/* Structured Vertical List Column (non-card layout) */}
-          <div className="lg:col-span-7 lg:border-s lg:border-navy-tint lg:ps-12">
-            <Reveal>
+            <Reveal direction="start" delay={0.07}>
+              <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
+            </Reveal>
+
+            <Reveal direction="start" delay={0.14}>
+              <p className="mt-6 max-w-[62ch] text-pretty text-base text-body sm:text-lg">
+                {t('about.intro')}
+              </p>
+            </Reveal>
+          </div>
+
+          {/* Structured Vertical List Column (item-by-item left & right) */}
+          <div className="overflow-x-clip lg:col-span-7 lg:border-s lg:border-navy-tint lg:ps-12">
+            <Reveal direction="end">
               <h3 className="text-balance text-xl font-bold text-navy sm:text-2xl">
                 {t('about.whyTitle')}
               </h3>
             </Reveal>
 
-            <StaggerGroup className="mt-6 divide-y divide-navy-tint">
+            <div className="mt-6 divide-y divide-navy-tint">
               {reasons.map((item, idx) => {
                 const IconComponent = REASON_ICONS[idx % REASON_ICONS.length];
                 return (
-                  <StaggerItem
+                  <Reveal
                     key={item.id}
+                    direction={idx % 2 === 0 ? 'end' : 'start'}
+                    delay={0.04}
                     className="py-5 first:pt-2 last:pb-0"
                   >
                     <div className="flex items-start gap-4">
@@ -61,10 +71,10 @@ export function About() {
                         </p>
                       </div>
                     </div>
-                  </StaggerItem>
+                  </Reveal>
                 );
               })}
-            </StaggerGroup>
+            </div>
           </div>
         </div>
       </div>

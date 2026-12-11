@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { FAQ_ITEMS } from '../data/faq';
 import type { SupportedLanguage } from '../data/events';
-import { Reveal, StaggerGroup, StaggerItem } from '../components/Reveal';
+import { Reveal } from '../components/Reveal';
 
 export function Faq() {
   const { t, i18n } = useTranslation();
@@ -18,26 +18,31 @@ export function Faq() {
   };
 
   return (
-    <section id="faq" className="scroll-mt-24 bg-navy-tint py-20 sm:py-28">
+    <section id="faq" className="scroll-mt-24 overflow-x-clip bg-navy-tint py-20 sm:py-28">
       <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
-            {t('faq.title')}
-          </h2>
-          <div className="mx-auto mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
-        </Reveal>
+        <div className="mx-auto max-w-2xl text-center">
+          <Reveal direction="left">
+            <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
+              {t('faq.title')}
+            </h2>
+          </Reveal>
+          <Reveal direction="right" delay={0.07}>
+            <div className="mx-auto mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
+          </Reveal>
+        </div>
 
-        <StaggerGroup
-          stagger={0.06}
-          className="mx-auto mt-12 max-w-[820px] space-y-3.5"
-        >
-          {FAQ_ITEMS.map((item) => {
+        <div className="mx-auto mt-12 max-w-[820px] space-y-3.5">
+          {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openId === item.id;
             const buttonId = `faq-trigger-${item.id}`;
             const panelId = `faq-panel-${item.id}`;
 
             return (
-              <StaggerItem key={item.id}>
+              <Reveal
+                key={item.id}
+                direction={idx % 2 === 0 ? 'left' : 'right'}
+                delay={0.04}
+              >
                 <div
                   className={`overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow] duration-200 ${
                     isOpen
@@ -98,10 +103,10 @@ export function Faq() {
                     ) : null}
                   </AnimatePresence>
                 </div>
-              </StaggerItem>
+              </Reveal>
             );
           })}
-        </StaggerGroup>
+        </div>
       </div>
     </section>
   );

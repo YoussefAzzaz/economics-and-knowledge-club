@@ -7,7 +7,7 @@ import {
   Rocket,
   TrendingUp,
 } from 'lucide-react';
-import { Reveal, StaggerGroup, StaggerItem } from '../components/Reveal';
+import { Reveal, useGridItemReveal } from '../components/Reveal';
 
 interface GoalItem {
   id: string;
@@ -27,22 +27,29 @@ const GOAL_ICONS = [
 export function Goals() {
   const { t } = useTranslation();
   const items = t('goals.items', { returnObjects: true }) as GoalItem[];
+  const getItemMotion = useGridItemReveal(3);
 
   return (
-    <section id="goals" className="scroll-mt-24 bg-navy-tint py-20 sm:py-28">
+    <section id="goals" className="scroll-mt-24 overflow-x-clip bg-navy-tint py-20 sm:py-28">
       <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
-        <Reveal className="max-w-2xl">
-          <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
-            {t('goals.title')}
-          </h2>
-          <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
-        </Reveal>
+        <div className="max-w-2xl">
+          <Reveal direction="start">
+            <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
+              {t('goals.title')}
+            </h2>
+          </Reveal>
+          <Reveal direction="end" delay={0.07}>
+            <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
+          </Reveal>
+        </div>
 
-        <StaggerGroup className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {items.map((goal, idx) => {
             const IconComponent = GOAL_ICONS[idx % GOAL_ICONS.length];
+            const { direction, delay } = getItemMotion(idx);
+
             return (
-              <StaggerItem key={goal.id} className="h-full">
+              <Reveal key={goal.id} direction={direction} delay={delay} className="h-full">
                 <article className="flex h-full flex-col rounded-2xl border border-navy/10 bg-white p-6 shadow-[0_2px_12px_rgba(12,49,101,0.04)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-navy-light/35 hover:shadow-[0_10px_28px_rgba(12,49,101,0.08)] sm:p-8">
                   <span
                     aria-hidden="true"
@@ -57,10 +64,10 @@ export function Goals() {
                     {goal.description}
                   </p>
                 </article>
-              </StaggerItem>
+              </Reveal>
             );
           })}
-        </StaggerGroup>
+        </div>
       </div>
     </section>
   );
