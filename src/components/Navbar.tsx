@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
+import { SITE_CONFIG } from '../config';
 import { BrandLogo } from './BrandLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
+
+interface NavbarProps {
+  onNavigateRegister: () => void;
+}
 
 const NAV_ITEMS = [
   { key: 'home', href: '#hero' },
@@ -15,7 +20,7 @@ const NAV_ITEMS = [
   { key: 'join', href: '#join' },
 ] as const;
 
-export function Navbar() {
+export function Navbar({ onNavigateRegister }: NavbarProps) {
   const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -99,7 +104,12 @@ export function Navbar() {
 
           {/* Desktop Orange CTA */}
           <a
-            href="#join"
+            href={SITE_CONFIG.routes.register}
+            onClick={(e) => {
+              e.preventDefault();
+              setMobileOpen(false);
+              onNavigateRegister();
+            }}
             className="hidden min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-accent px-3 py-2 text-xs font-bold text-navy shadow-[0_4px_14px_rgba(240,156,65,0.3)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex xl:px-4 xl:py-2.5 xl:text-sm"
           >
             {t('nav.joinCta')}
@@ -154,8 +164,12 @@ export function Navbar() {
               </ul>
               <div className="mt-4 border-t border-navy-tint pt-4">
                 <a
-                  href="#join"
-                  onClick={() => setMobileOpen(false)}
+                  href={SITE_CONFIG.routes.register}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setMobileOpen(false);
+                    onNavigateRegister();
+                  }}
                   className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-accent px-5 py-3 text-base font-bold text-navy shadow-[0_4px_14px_rgba(240,156,65,0.28)] transition-colors duration-200 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 >
                   {t('nav.joinCta')}

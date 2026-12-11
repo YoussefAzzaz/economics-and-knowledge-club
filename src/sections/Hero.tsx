@@ -2,16 +2,18 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
+import { SITE_CONFIG } from '../config';
 import { BrandLogo } from '../components/BrandLogo';
 import { HeroBackground } from '../components/HeroBackground';
 
 interface HeroProps {
   sectionRef: RefObject<HTMLElement>;
+  onNavigateRegister: () => void;
 }
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export function Hero({ sectionRef }: HeroProps) {
+export function Hero({ sectionRef, onNavigateRegister }: HeroProps) {
   const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const secondaryTitle = t('hero.secondaryTitle');
@@ -72,7 +74,11 @@ export function Hero({ sectionRef }: HeroProps) {
           className="mt-9 flex w-full max-w-md flex-col items-center justify-center gap-3.5 sm:max-w-none sm:flex-row sm:gap-4"
         >
           <a
-            href="#join"
+            href={SITE_CONFIG.routes.register}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateRegister();
+            }}
             className="inline-flex min-h-[50px] w-full items-center justify-center rounded-2xl bg-accent px-8 py-3.5 text-base font-bold text-navy shadow-[0_8px_24px_rgba(240,156,65,0.32)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-[0_12px_30px_rgba(240,156,65,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-navy sm:w-auto"
           >
             {t('hero.primaryCta')}

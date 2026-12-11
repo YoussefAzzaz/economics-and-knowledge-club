@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'framer-motion';
+import { SITE_CONFIG } from './config';
 import { Navbar } from './components/Navbar';
 import { CursorTheme } from './components/CursorTheme';
 import { StickyJoinButton } from './components/StickyJoinButton';
@@ -12,24 +13,68 @@ import { UpcomingEvents } from './sections/UpcomingEvents';
 import { Faq } from './sections/Faq';
 import { JoinUs } from './sections/JoinUs';
 import { Footer } from './sections/Footer';
+import { RegisterPage } from './pages/RegisterPage';
+import { LeaderDashboardPage } from './pages/LeaderDashboardPage';
+
+function normalizeRoutePath(pathname: string): string {
+  const clean = pathname.replace(/\/+$/, '');
+  return clean || '/';
+}
 
 export function App() {
   const { t, i18n } = useTranslation();
   const heroRef = useRef<HTMLElement>(null);
   const joinRef = useRef<HTMLElement>(null);
 
+  const [routePath, setRoutePath] = useState<string>(() =>
+    normalizeRoutePath(window.location.pathname)
+  );
   const [heroInView, setHeroInView] = useState(true);
   const [joinInView, setJoinInView] = useState(false);
 
   useEffect(() => {
-    document.title = t('meta.title');
+    const handlePopState = () => {
+      setRoutePath(normalizeRoutePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigate = useCallback((targetPath: string, hash?: string) => {
+    const normalized = normalizeRoutePath(targetPath);
+    const nextUrl = hash ? `${normalized}${hash}` : normalized;
+    if (window.location.pathname + window.location.hash !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
+    }
+    setRoutePath(normalized);
+
+    if (normalized === SITE_CONFIG.routes.home && hash) {
+      window.requestAnimationFrame(() => {
+        const el = document.querySelector(hash);
+        el?.scrollIntoView({ behavior: 'smooth' });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  useEffect(() => {
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute('content', t('meta.description'));
     }
-  }, [t, i18n.resolvedLanguage]);
+    if (routePath === SITE_CONFIG.routes.home) {
+      document.title = t('meta.title');
+    }
+  }, [t, i18n.resolvedLanguage, routePath]);
 
   useEffect(() => {
+    if (routePath !== SITE_CONFIG.routes.home) {
+      setHeroInView(true);
+      setJoinInView(false);
+      return;
+    }
+
     const heroEl = heroRef.current;
     const joinEl = joinRef.current;
     if (!heroEl || !joinEl) return;
@@ -55,9 +100,27 @@ export function App() {
       heroObserver.disconnect();
       joinObserver.disconnect();
     };
-  }, []);
+  }, [routePath]);
 
   const showStickyJoin = !heroInView && !joinInView;
+
+  if (routePath === SITE_CONFIG.routes.register) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <CursorTheme />
+        <RegisterPage onNavigateHome={() => navigate(SITE_CONFIG.routes.home)} />
+      </MotionConfig>
+    );
+  }
+
+  if (routePath === SITE_CONFIG.routes.leaderDashboard) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <CursorTheme />
+        <LeaderDashboardPage onNavigateHome={() => navigate(SITE_CONFIG.routes.home)} />
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -73,11 +136,14 @@ export function App() {
       <CursorTheme />
 
       {/* 1. Sticky Navbar */}
-      <Navbar />
+      <Navbar onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)} />
 
       <main id="main-content">
         {/* 2. Hero */}
-        <Hero sectionRef={heroRef} />
+        <Hero
+          sectionRef={heroRef}
+          onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)}
+        />
 
         {/* 3. About us — من نحن */}
         <About />
@@ -95,14 +161,20 @@ export function App() {
         <Faq />
 
         {/* 8. Join us — انضم إلينا */}
-        <JoinUs sectionRef={joinRef} />
+        <JoinUs
+          sectionRef={joinRef}
+          onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)}
+        />
       </main>
 
       {/* 9. Footer */}
       <Footer />
 
       {/* 10. Desktop-only Sticky "Join us" pill */}
-      <StickyJoinButton visible={showStickyJoin} />
+      <StickyJoinButton
+        visible={showStickyJoin}
+        onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)}
+      />
     </MotionConfig>
   );
 }

@@ -168,5 +168,157 @@
   "stickyCta": {
     "label": "Join Us",
     "ariaLabel": "Join us via the registration form"
+  },
+  "registration": {
+    "pageTitle": "Membership Registration | Economics and Knowledge Club",
+    "backToHome": "Back to Home",
+    "badge": "Membership Form",
+    "title": "Economics & Knowledge Scientific Club – Registration",
+    "intro": "Welcome to the E&K Club! If you are interested in entrepreneurship, communication, business, personal development, and academic value, this is the right place for you. Together we will build a creative community and meaningful experiences.",
+    "requiredNote": "Fields marked with * are required",
+    "groups": {
+      "personal": "Personal Information",
+      "academic": "Academic Background",
+      "skills": "Skills & Project Ideas",
+      "involvement": "Experience & Preferred Roles"
+    },
+    "fields": {
+      "fullName": {
+        "label": "Full Name",
+        "placeholder": "Enter your full name…"
+      },
+      "gender": {
+        "label": "Gender"
+      },
+      "dateOfBirth": {
+        "label": "Date of birth"
+      },
+      "phoneNumber": {
+        "label": "Phone Number",
+        "placeholder": "05XX XX XX XX…"
+      },
+      "email": {
+        "label": "Email",
+        "placeholder": "name@example.com…"
+      },
+      "facultySpeciality": {
+        "label": "Faculty + Speciality",
+        "placeholder": "e.g. Faculty of Economics – Management…"
+      },
+      "yearLevel": {
+        "label": "University year level",
+        "otherPlaceholder": "Specify your level…"
+      },
+      "skills": {
+        "label": "What are you good at (your skills / talents)?",
+        "placeholder": "e.g. graphic design, digital marketing, public speaking, event planning…"
+      },
+      "projectIdea": {
+        "label": "Do you have a project idea? (If yes describe it, if not just write none)",
+        "placeholder": "Describe your project idea or write: None…"
+      },
+      "previousClub": {
+        "label": "Have you previously joined a student club or association?"
+      },
+      "previousExperience": {
+        "label": "If yes, tell us about your experience",
+        "optional": "(optional)",
+        "placeholder": "Describe your previous club role or activities…"
+      },
+      "helpOrganize": {
+        "label": "Are you interested in helping organize events and activities?"
+      },
+      "preferredRoles": {
+        "label": "Which role would you prefer?",
+        "hint": "Select one or more roles"
+      },
+      "thoughts": {
+        "label": "Do you have any thoughts, ideas, or questions? Feel free to share",
+        "optional": "(optional)",
+        "placeholder": "Share your thoughts or questions…"
+      }
+    },
+    "errors": {
+      "required": "This field is required",
+      "invalidEmail": "Please enter a valid email address",
+      "selectOne": "Please select at least one option",
+      "fixBeforeSubmit": "Please review the required fields highlighted above before submitting."
+    },
+    "submit": "Submit Application",
+    "clear": "Clear form",
+    "done": {
+      "title": "Application Received!",
+      "message": "Thank you for applying to the Economics & Knowledge Club. Your details have been submitted, and you will be notified once your application is accepted.",
+      "redirectNotice": "Returning to the main website automatically in {{seconds}}s…",
+      "returnNow": "Return to Main Website"
+    }
+  },
+  "dashboard": {
+    "pageTitle": "Club Leader Dashboard | Economics and Knowledge Club",
+    "badge": "Club Leader Portal",
+    "title": "Membership Submissions Dashboard",
+    "subtitle": "Track total applications and review student submissions synced directly from your Google Sheet.",
+    "backToHome": "Main Website",
+    "login": {
+      "title": "Club Leader Access",
+      "description": "Enter the club leader passcode to load registration counts and applicant submissions.",
+      "passcodeLabel": "Leader Passcode",
+      "passcodePlaceholder": "Enter passcode…",
+      "unlock": "Unlock Dashboard",
+      "verifying": "Verifying…",
+      "invalidPasscode": "Incorrect passcode. Please check and try again.",
+      "networkError": "Could not reach the Google Sheet endpoint. Check your Apps Script URL and deployment permissions."
+    },
+    "localModeBanner": "Local Preview Mode: Google Apps Script URL is not set in src/config.ts yet. Showing test submissions saved in this browser.",
+    "actions": {
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "exportCsv": "Export CSV",
+      "lock": "Sign Out"
+    },
+    "stats": {
+      "total": "Total Submissions",
+      "organizers": "Event Volunteers",
+      "projectIdeas": "With Project Ideas",
+      "latest": "Latest Submission"
+    },
+    "filters": {
+      "searchPlaceholder": "Search by name, email, phone, faculty, or skills…",
+      "allYears": "All Year Levels",
+      "allRoles": "All Roles",
+      "allOrganize": "Organizing: All",
+      "showing": "Showing {{count}} of {{total}} submissions",
+      "clearFilters": "Reset Filters"
+    },
+    "table": {
+      "applicant": "Applicant",
+      "academic": "Faculty & Level",
+      "contact": "Contact",
+      "roles": "Preferred Roles",
+      "organize": "Organizing",
+      "date": "Submitted",
+      "details": "Details",
+      "view": "View",
+      "empty": "No submissions match your current filters."
+    },
+    "modal": {
+      "title": "Applicant Details",
+      "close": "Close",
+      "submittedAt": "Submitted At",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "phoneNumber": "Phone Number",
+      "email": "Email",
+      "facultySpeciality": "Faculty + Speciality",
+      "yearLevel": "University year level",
+      "skills": "Skills & Talents",
+      "projectIdea": "Project Idea",
+      "previousClub": "Previous Club Membership",
+      "previousExperience": "Previous Experience",
+      "helpOrganize": "Interested in Organizing",
+      "preferredRoles": "Preferred Roles",
+      "thoughts": "Thoughts & Questions",
+      "none": "—"
+    }
   }
 }

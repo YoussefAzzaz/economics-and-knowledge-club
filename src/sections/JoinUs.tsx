@@ -8,9 +8,10 @@ import { SectionBackdrop } from '../components/SectionBackdrop';
 
 interface JoinUsProps {
   sectionRef: RefObject<HTMLElement>;
+  onNavigateRegister: () => void;
 }
 
-export function JoinUs({ sectionRef }: JoinUsProps) {
+export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
   const { t, i18n } = useTranslation();
   const isRtl = (i18n.resolvedLanguage || 'ar') === 'ar';
   const ArrowIcon = isRtl ? ArrowUpLeft : ArrowUpRight;
@@ -42,14 +43,17 @@ export function JoinUs({ sectionRef }: JoinUsProps) {
             <QrCodeCard
               caption={t('join.qrCaption')}
               ariaLabel={t('join.qrAriaLabel')}
+              onNavigateRegister={onNavigateRegister}
             />
           </Reveal>
 
           <Reveal direction="right" delay={0.08}>
             <a
-              href={SITE_CONFIG.registrationFormUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={SITE_CONFIG.routes.register}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateRegister();
+              }}
               className="mt-8 inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-2xl bg-accent px-10 py-4 text-base font-bold text-navy shadow-[0_8px_26px_rgba(240,156,65,0.32)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-[0_12px_34px_rgba(240,156,65,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:mt-9 sm:text-lg"
             >
               <span>{t('join.ctaButton')}</span>

@@ -5,9 +5,10 @@ import { SITE_CONFIG } from '../config';
 
 interface StickyJoinButtonProps {
   visible: boolean;
+  onNavigateRegister: () => void;
 }
 
-export function StickyJoinButton({ visible }: StickyJoinButtonProps) {
+export function StickyJoinButton({ visible, onNavigateRegister }: StickyJoinButtonProps) {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const isRtl = (i18n.resolvedLanguage || 'ar') === 'ar';
@@ -24,9 +25,11 @@ export function StickyJoinButton({ visible }: StickyJoinButtonProps) {
           className="fixed bottom-8 end-8 z-40 hidden lg:flex"
         >
           <a
-            href={SITE_CONFIG.registrationFormUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={SITE_CONFIG.routes.register}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateRegister();
+            }}
             aria-label={t('stickyCta.ariaLabel')}
             className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-bold text-navy shadow-[0_10px_28px_rgba(12,49,101,0.22)] ring-2 ring-white transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/95 hover:shadow-[0_14px_34px_rgba(12,49,101,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
           >

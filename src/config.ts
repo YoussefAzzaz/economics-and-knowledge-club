@@ -2,6 +2,18 @@ export const SITE_CONFIG = {
   shortName: 'EKC',
   clubNameAr: 'نادي الاقتصاد والمعرفة',
   clubNameLatin: 'Economics and Knowledge Club',
+  routes: {
+    home: '/',
+    register: '/register',
+    leaderDashboard: '/leader-portal',
+  },
+  googleSheets: {
+    /**
+     * Paste your deployed Google Apps Script Web App URL (ending in /exec) here.
+     * Leave empty while testing locally; submissions still preview & queue safely in browser storage.
+     */
+    appsScriptUrl: '',
+  },
   registrationFormUrl: 'https://forms.gle/PfwVP89g9zH2snDP9',
   social: {
     instagram: 'https://www.instagram.com/ekcuniv29/',

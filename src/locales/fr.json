@@ -168,5 +168,157 @@
   "stickyCta": {
     "label": "Nous rejoindre",
     "ariaLabel": "Rejoindre le club via le formulaire d’inscription"
+  },
+  "registration": {
+    "pageTitle": "Formulaire d’adhésion | Economics and Knowledge Club",
+    "backToHome": "Retour à l’accueil",
+    "badge": "Adhésion au club",
+    "title": "Formulaire d’inscription – Economics & Knowledge Club",
+    "intro": "Bienvenue au club scientifique Economics & Knowledge ! Si vous vous intéressez à l’entrepreneuriat, la communication, la gestion, le développement personnel et la valeur académique, vous êtes au bon endroit. Ensemble, bâtissons une communauté créative et des expériences enrichissantes.",
+    "requiredNote": "Les champs marqués d’un * sont obligatoires",
+    "groups": {
+      "personal": "Informations personnelles",
+      "academic": "Parcours universitaire",
+      "skills": "Compétences et projets",
+      "involvement": "Expérience et rôles souhaités"
+    },
+    "fields": {
+      "fullName": {
+        "label": "Nom et prénom complets",
+        "placeholder": "Entrez votre nom complet…"
+      },
+      "gender": {
+        "label": "Genre"
+      },
+      "dateOfBirth": {
+        "label": "Date de naissance"
+      },
+      "phoneNumber": {
+        "label": "Numéro de téléphone",
+        "placeholder": "05XX XX XX XX…"
+      },
+      "email": {
+        "label": "Adresse e-mail",
+        "placeholder": "nom@exemple.com…"
+      },
+      "facultySpeciality": {
+        "label": "Faculté + Spécialité",
+        "placeholder": "Ex. : Sciences Économiques – Management…"
+      },
+      "yearLevel": {
+        "label": "Niveau universitaire",
+        "otherPlaceholder": "Précisez votre niveau…"
+      },
+      "skills": {
+        "label": "Quels sont vos points forts (compétences / talents) ?",
+        "placeholder": "Ex. : design graphique, marketing digital, prise de parole, organisation…"
+      },
+      "projectIdea": {
+        "label": "Avez-vous une idée de projet ? (Décrivez-la brièvement ou indiquez « aucun »)",
+        "placeholder": "Décrivez votre idée ou écrivez : Aucun…"
+      },
+      "previousClub": {
+        "label": "Avez-vous déjà rejoint un club étudiant ou une association ?"
+      },
+      "previousExperience": {
+        "label": "Si oui, parlez-nous de votre expérience",
+        "optional": "(facultatif)",
+        "placeholder": "Décrivez votre rôle ou expérience précédente…"
+      },
+      "helpOrganize": {
+        "label": "Souhaitez-vous aider à organiser les événements et activités ?"
+      },
+      "preferredRoles": {
+        "label": "Quel rôle préférez-vous ?",
+        "hint": "Vous pouvez sélectionner plusieurs rôles"
+      },
+      "thoughts": {
+        "label": "Avez-vous des idées, remarques ou questions ? Exprimez-vous librement",
+        "optional": "(facultatif)",
+        "placeholder": "Vos remarques ou questions…"
+      }
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire",
+      "invalidEmail": "Veuillez saisir une adresse e-mail valide",
+      "selectOne": "Veuillez sélectionner au moins une option",
+      "fixBeforeSubmit": "Veuillez compléter les champs obligatoires indiqués ci-dessus."
+    },
+    "submit": "Envoyer ma candidature",
+    "clear": "Effacer le formulaire",
+    "done": {
+      "title": "Candidature enregistrée !",
+      "message": "Merci pour votre inscription. Vos informations ont bien été transmises et vous serez informé(e) dès que votre candidature sera acceptée.",
+      "redirectNotice": "Retour automatique vers le site principal dans {{seconds}} s…",
+      "returnNow": "Retourner au site principal"
+    }
+  },
+  "dashboard": {
+    "pageTitle": "Tableau du président | Economics and Knowledge Club",
+    "badge": "Espace Direction",
+    "title": "Tableau de suivi des inscriptions",
+    "subtitle": "Consultez le nombre d’inscriptions et le détail des candidatures directement depuis votre feuille Google Sheets.",
+    "backToHome": "Site principal",
+    "login": {
+      "title": "Accès responsable du club",
+      "description": "Saisissez le code d’accès du responsable pour consulter les inscriptions et statistiques.",
+      "passcodeLabel": "Code d’accès",
+      "passcodePlaceholder": "Entrez le code d’accès…",
+      "unlock": "Accéder au tableau de bord",
+      "verifying": "Vérification…",
+      "invalidPasscode": "Code d’accès invalide. Veuillez réessayer.",
+      "networkError": "Impossible de joindre Google Sheets. Vérifiez l’URL Apps Script et les autorisations."
+    },
+    "localModeBanner": "Mode aperçu local : l’URL Google Apps Script n’est pas encore renseignée dans src/config.ts. Ce tableau affiche uniquement les tests enregistrés dans ce navigateur.",
+    "actions": {
+      "refresh": "Actualiser",
+      "refreshing": "Actualisation…",
+      "exportCsv": "Exporter CSV",
+      "lock": "Déconnexion"
+    },
+    "stats": {
+      "total": "Total des inscrits",
+      "organizers": "Volontaires organisation",
+      "projectIdeas": "Porteurs d’idées",
+      "latest": "Dernière inscription"
+    },
+    "filters": {
+      "searchPlaceholder": "Rechercher par nom, e-mail, téléphone, spécialité ou compétences…",
+      "allYears": "Tous les niveaux",
+      "allRoles": "Tous les rôles",
+      "allOrganize": "Organisation : Tous",
+      "showing": "Affichage de {{count}} sur {{total}} candidatures",
+      "clearFilters": "Réinitialiser"
+    },
+    "table": {
+      "applicant": "Candidat",
+      "academic": "Faculté & Niveau",
+      "contact": "Contact",
+      "roles": "Rôles souhaités",
+      "organize": "Organisation",
+      "date": "Date",
+      "details": "Détails",
+      "view": "Voir",
+      "empty": "Aucune candidature ne correspond à votre recherche."
+    },
+    "modal": {
+      "title": "Fiche de candidature",
+      "close": "Fermer",
+      "submittedAt": "Date d’envoi",
+      "gender": "Genre",
+      "dateOfBirth": "Date de naissance",
+      "phoneNumber": "Téléphone",
+      "email": "E-mail",
+      "facultySpeciality": "Faculté + Spécialité",
+      "yearLevel": "Niveau universitaire",
+      "skills": "Compétences & talents",
+      "projectIdea": "Idée de projet",
+      "previousClub": "Expérience associative antérieure",
+      "previousExperience": "Détails de l’expérience",
+      "helpOrganize": "Intérêt pour l’organisation",
+      "preferredRoles": "Rôles préférés",
+      "thoughts": "Remarques ou questions",
+      "none": "—"
+    }
   }
 }
