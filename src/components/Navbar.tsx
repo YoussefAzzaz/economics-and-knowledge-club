@@ -51,7 +51,7 @@ export function Navbar() {
           : 'border-b border-transparent bg-transparent'
       }`}
     >
-      <div className="mx-auto flex h-20 max-w-content items-center justify-between gap-2 px-4 sm:px-6 lg:px-4 xl:px-8">
+      <div className="mx-auto flex h-20 max-w-showcase items-center justify-between gap-2 px-4 sm:px-6 lg:px-4 xl:px-6">
         {/* Brand */}
         <a
           href="#hero"
@@ -65,7 +65,7 @@ export function Navbar() {
             priority
           />
           <span
-            className={`max-w-[148px] text-[13.5px] font-bold leading-snug transition-colors duration-200 sm:max-w-[220px] sm:text-base lg:max-w-[118px] lg:text-[12px] lg:leading-tight xl:max-w-none xl:text-base ${
+            className={`max-w-[148px] text-[13.5px] font-bold leading-snug transition-colors duration-200 sm:max-w-[220px] sm:text-base lg:max-w-[118px] lg:text-[12px] lg:leading-tight xl:max-w-[168px] xl:text-[14px] xl:leading-tight ${
               solidBar ? 'text-navy group-hover:text-navy-light' : 'text-white'
             }`}
           >
@@ -75,12 +75,12 @@ export function Navbar() {
 
         {/* Desktop Links */}
         <nav aria-label={t('nav.brandName')} className="hidden min-w-0 lg:block">
-          <ul className="flex items-center gap-0 xl:gap-1.5">
+          <ul className="flex items-center gap-0">
             {NAV_ITEMS.map((item) => (
               <li key={item.key}>
                 <a
                   href={item.href}
-                  className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-1.5 py-2 text-[11.5px] font-medium tracking-tight transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent xl:px-2.5 xl:text-sm xl:tracking-normal ${
+                  className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-1.5 py-2 text-[11.5px] font-medium tracking-tight transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent xl:px-1.5 xl:text-[13px] xl:tracking-normal ${
                     solidBar
                       ? 'text-body hover:bg-navy-tint/70 hover:text-navy'
                       : 'text-white/90 hover:bg-white/10 hover:text-white'
@@ -94,13 +94,13 @@ export function Navbar() {
         </nav>
 
         {/* Controls */}
-        <div className="flex shrink-0 items-center gap-1.5 xl:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 xl:gap-2.5">
           <LanguageSwitcher isScrolled={solidBar} />
 
           {/* Desktop Orange CTA */}
           <a
             href="#join"
-            className="hidden min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-accent px-3 py-2 text-xs font-bold text-navy shadow-[0_4px_14px_rgba(240,156,65,0.3)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex xl:px-5 xl:py-2.5 xl:text-sm"
+            className="hidden min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-accent px-3 py-2 text-xs font-bold text-navy shadow-[0_4px_14px_rgba(240,156,65,0.3)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex xl:px-4 xl:py-2.5 xl:text-sm"
           >
             {t('nav.joinCta')}
           </a>

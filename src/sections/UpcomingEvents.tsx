@@ -50,12 +50,13 @@ function EventsCarouselBody({
   const { t } = useTranslation();
   const isRtl = direction === 'rtl';
   const viewportWrapperRef = useRef<HTMLDivElement>(null);
+  const arcNodeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const carouselInView = useInView(viewportWrapperRef, { once: true, amount: 0.12 });
 
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
       loop: true,
-      align: 'start',
+      align: 'center',
       direction,
     },
     prefersReducedMotion
@@ -74,6 +75,47 @@ function EventsCarouselBody({
   const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  const applyArcTransforms = useCallback(() => {
+    if (!emblaApi || prefersReducedMotion) return;
+
+    const snaps = emblaApi.scrollSnapList();
+    const total = snaps.length;
+    if (!total) return;
+
+    const progress = emblaApi.scrollProgress();
+    const isLoop = emblaApi.internalEngine().options.loop;
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 640;
+
+    const yDropFactor = isNarrow ? 16 : 22;
+    const rotateDegPerSlide = isNarrow ? 4.5 : 5;
+
+    for (let idx = 0; idx < total; idx++) {
+      const node = arcNodeRefs.current[idx];
+      if (!node) continue;
+
+      let diff = snaps[idx] - progress;
+      if (isLoop) {
+        if (diff > 0.5) diff -= 1;
+        if (diff < -0.5) diff += 1;
+      }
+
+      // Slide offset in [-total/2 .. +total/2]; invert sign in RTL so visual left is negative, visual right is positive
+      const slideSteps = diff * total;
+      const visualOffset = isRtl ? -slideSteps : slideSteps;
+      const clamped = Math.max(-2.2, Math.min(2.2, visualOffset));
+      const absOffset = Math.abs(clamped);
+
+      const translateY = Math.pow(absOffset, 1.55) * yDropFactor;
+      const rotate = clamped * rotateDegPerSlide;
+      const opacity = Math.max(0.6, 1 - absOffset * 0.14);
+      const zIndex = Math.max(1, Math.round(20 - absOffset * 5));
+
+      node.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) rotate(${rotate.toFixed(2)}deg)`;
+      node.style.opacity = opacity.toFixed(3);
+      node.style.zIndex = String(zIndex);
+    }
+  }, [emblaApi, isRtl, prefersReducedMotion]);
+
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
     setSelectedIndex(emblaApi.selectedScrollSnap());
@@ -84,8 +126,17 @@ function EventsCarouselBody({
 
     setScrollSnaps(emblaApi.scrollSnapList());
     onSelect();
+    applyArcTransforms();
+
+    const handleReInit = () => {
+      setScrollSnaps(emblaApi.scrollSnapList());
+      onSelect();
+      applyArcTransforms();
+    };
+
     emblaApi.on('select', onSelect);
-    emblaApi.on('reInit', onSelect);
+    emblaApi.on('scroll', applyArcTransforms);
+    emblaApi.on('reInit', handleReInit);
 
     const autoplay = emblaApi.plugins()?.autoplay;
     if (autoplay) {
@@ -100,11 +151,12 @@ function EventsCarouselBody({
 
     return () => {
       emblaApi.off('select', onSelect);
-      emblaApi.off('reInit', onSelect);
+      emblaApi.off('scroll', applyArcTransforms);
+      emblaApi.off('reInit', handleReInit);
       emblaApi.off('autoplay:play', handlePlay);
       emblaApi.off('autoplay:stop', handleStop);
     };
-  }, [emblaApi, onSelect]);
+  }, [emblaApi, onSelect, applyArcTransforms]);
 
   useEffect(() => {
     if (!emblaApi || prefersReducedMotion || !carouselInView) return;
@@ -204,8 +256,8 @@ function EventsCarouselBody({
 
   return (
     <>
-      {/* Header + Desktop Controls */}
-      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      {/* Header + Desktop Controls aligned inside max-w-content */}
+      <div className="mx-auto flex max-w-content flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-end md:justify-between lg:px-8">
         <div>
           <Reveal direction="start">
             <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
@@ -235,10 +287,37 @@ function EventsCarouselBody({
         )}
       </div>
 
-      {/* Embla Viewport — equal-size stretched curvy glass cards */}
-      <div ref={viewportWrapperRef} className="mt-8 sm:mt-11">
-        <div className="overflow-hidden py-5 -my-5" ref={emblaRef} dir={direction}>
-          <div className="-ms-3.5 flex items-stretch sm:-ms-4 md:-ms-6">
+      {/* Full-Width Arc Carousel Track */}
+      <div ref={viewportWrapperRef} className="relative mt-4 sm:mt-6">
+        {/* Subtle curved arc guide line tracing the path of the cards */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 220"
+          fill="none"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 top-10 h-44 w-full opacity-75 sm:top-12 sm:h-56"
+        >
+          <path
+            d="M -60 200 Q 720 12 1500 200"
+            stroke="#FFFFFF"
+            strokeOpacity="0.35"
+            strokeWidth="2"
+            strokeDasharray="6 8"
+          />
+          <path
+            d="M -60 218 Q 720 34 1500 218"
+            stroke="#0C3165"
+            strokeOpacity="0.14"
+            strokeWidth="1.25"
+          />
+        </svg>
+
+        <div
+          className="relative z-10 overflow-hidden pb-16 pt-6 sm:pb-28 sm:pt-10"
+          ref={emblaRef}
+          dir={direction}
+        >
+          <div className="-ms-3 flex items-stretch sm:-ms-5 md:-ms-6">
             {UPCOMING_EVENTS.map((event: ClubEvent, idx: number) => {
               const IconComponent = EVENT_ICON_MAP[event.icon];
               const accessLabel =
@@ -247,95 +326,109 @@ function EventsCarouselBody({
                   : t('events.badges.registration');
               const isSelected = idx === selectedIndex;
 
-              const cardElement = (
-                <article
-                  className={`group relative flex h-full min-h-[268px] flex-col justify-between overflow-hidden rounded-[2rem] border bg-gradient-to-br from-white/30 via-white/20 to-white/10 p-5 text-navy transition-[background-color,border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-white/75 hover:from-white/35 hover:to-white/15 md:backdrop-blur-xl sm:min-h-[304px] sm:rounded-[2.25rem] sm:p-7 ${
-                    isSelected
-                      ? 'border-white/70 shadow-[0_18px_42px_rgba(12,49,101,0.16)]'
-                      : 'border-white/45 shadow-[0_10px_28px_rgba(12,49,101,0.1)]'
-                  }`}
+              const arcCard = (
+                <div
+                  ref={(el) => {
+                    arcNodeRefs.current[idx] = el;
+                  }}
+                  style={{ transformOrigin: 'center center' }}
+                  className="relative h-full w-full will-change-transform"
                 >
-                  {/* Curvy subtle corner arc inside each glass card */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full border border-white/35 bg-white/15"
-                  />
+                  <article
+                    className={`group relative flex h-full min-h-[272px] flex-col justify-between overflow-hidden rounded-[2rem] border bg-gradient-to-br from-white/35 via-white/25 to-white/15 p-5 text-navy transition-[border-color,box-shadow,background-color] duration-300 md:backdrop-blur-xl sm:min-h-[312px] sm:rounded-[2.25rem] sm:p-7 ${
+                      isSelected
+                        ? 'border-white/85 shadow-[0_24px_52px_rgba(12,49,101,0.22)]'
+                        : 'border-white/45 shadow-[0_12px_28px_rgba(12,49,101,0.12)] hover:border-white/70'
+                    }`}
+                  >
+                    {/* Curvy subtle corner arc inside each glass card */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full border border-white/40 bg-white/15"
+                    />
 
-                  <div className="relative z-10">
-                    {/* Top row: Circular Icon + Pill Badges */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/65 bg-white/55 text-navy shadow-sm sm:h-12 sm:w-12"
-                      >
-                        <IconComponent className="h-5 w-5" strokeWidth={1.75} />
-                      </span>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {event.featured ? (
-                          <span className="inline-flex items-center rounded-full bg-navy px-3 py-1 text-xs font-semibold text-white">
-                            {t('events.badges.featured')}
-                          </span>
-                        ) : null}
-                        <span className="inline-flex items-center rounded-full border border-white/65 bg-white/65 px-3 py-1 text-xs font-semibold text-navy">
-                          {event.date[lang]}
+                    <div className="relative z-10">
+                      {/* Top row: Circular Icon + Pill Badges */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/60 text-navy shadow-sm sm:h-12 sm:w-12"
+                        >
+                          <IconComponent className="h-5 w-5" strokeWidth={1.75} />
                         </span>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {event.featured ? (
+                            <span className="inline-flex items-center rounded-full bg-navy px-3 py-1 text-xs font-semibold text-white">
+                              {t('events.badges.featured')}
+                            </span>
+                          ) : null}
+                          <span className="inline-flex items-center rounded-full border border-white/65 bg-white/65 px-3 py-1 text-xs font-semibold text-navy">
+                            {event.date[lang]}
+                          </span>
+                        </div>
                       </div>
+
+                      {/* Event Title & Description */}
+                      <h3
+                        translate={event.keepTitleUntranslated ? 'no' : undefined}
+                        className="mt-4 text-balance text-base font-bold leading-snug text-navy sm:mt-5 sm:text-xl"
+                      >
+                        {event.title[lang]}
+                      </h3>
+                      <p className="mt-2 text-pretty text-sm leading-relaxed text-navy/90 sm:mt-2.5 sm:text-[15px]">
+                        {event.description[lang]}
+                      </p>
                     </div>
 
-                    {/* Event Title & Description */}
-                    <h3
-                      translate={event.keepTitleUntranslated ? 'no' : undefined}
-                      className="mt-4 text-balance text-base font-bold leading-snug text-navy sm:mt-5 sm:text-xl"
-                    >
-                      {event.title[lang]}
-                    </h3>
-                    <p className="mt-2 text-pretty text-sm leading-relaxed text-navy/90 sm:mt-2.5 sm:text-[15px]">
-                      {event.description[lang]}
-                    </p>
-                  </div>
-
-                  {/* Curvy Pill Access Badge */}
-                  <div className="relative z-10 mt-5 pt-2 sm:mt-6">
-                    <span
-                      className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold ${
-                        event.accessType === 'open'
-                          ? 'border border-white/70 bg-white/75 text-navy'
-                          : 'border border-navy/20 bg-navy/10 text-navy'
-                      }`}
-                    >
-                      {accessLabel}
-                    </span>
-                  </div>
-                </article>
+                    {/* Curvy Pill Access Badge */}
+                    <div className="relative z-10 mt-5 pt-2 sm:mt-6">
+                      <span
+                        className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold ${
+                          event.accessType === 'open'
+                            ? 'border border-white/75 bg-white/80 text-navy'
+                            : 'border border-navy/20 bg-navy/10 text-navy'
+                        }`}
+                      >
+                        {accessLabel}
+                      </span>
+                    </div>
+                  </article>
+                </div>
               );
 
               return (
                 <div
                   key={event.id}
-                  className="flex min-w-0 shrink-0 grow-0 basis-[86%] ps-3.5 sm:basis-[72%] sm:ps-4 md:basis-1/2 md:ps-6 lg:basis-1/3"
+                  className="flex min-w-0 shrink-0 grow-0 basis-[76%] ps-3 sm:basis-[54%] sm:ps-5 md:basis-[40%] md:ps-6 lg:basis-[30%] xl:basis-[27%]"
                 >
-                  {!prefersReducedMotion && idx < 3 ? (
+                  {!prefersReducedMotion &&
+                  (idx <= 2 || idx >= UPCOMING_EVENTS.length - 2) ? (
                     <motion.div
                       className="h-full w-full"
                       initial={{
                         opacity: 0,
-                        x: idx % 2 === 0 ? startOffset : endOffset,
+                        x: idx >= UPCOMING_EVENTS.length - 2 ? startOffset : idx === 0 ? 0 : endOffset,
                       }}
                       animate={
                         carouselInView
                           ? { opacity: 1, x: 0 }
                           : {
                               opacity: 0,
-                              x: idx % 2 === 0 ? startOffset : endOffset,
+                              x:
+                                idx >= UPCOMING_EVENTS.length - 2
+                                  ? startOffset
+                                  : idx === 0
+                                    ? 0
+                                    : endOffset,
                             }
                       }
-                      transition={{ duration: 0.56, delay: idx * 0.06, ease: easeSmooth }}
+                      transition={{ duration: 0.56, delay: idx === 0 ? 0 : 0.08, ease: easeSmooth }}
                     >
-                      {cardElement}
+                      {arcCard}
                     </motion.div>
                   ) : (
-                    <div className="h-full w-full">{cardElement}</div>
+                    <div className="h-full w-full">{arcCard}</div>
                   )}
                 </div>
               );
@@ -346,7 +439,7 @@ function EventsCarouselBody({
 
       {/* Desktop Interactive Pagination Dots */}
       {prefersReducedMotion ? (
-        <div className="mt-8 hidden items-center justify-center gap-0 md:flex">
+        <div className="mx-auto mt-2 hidden max-w-content items-center justify-center gap-0 px-4 md:flex">
           {paginationDotsContent}
         </div>
       ) : (
@@ -354,14 +447,14 @@ function EventsCarouselBody({
           initial={{ opacity: 0, x: startOffset }}
           animate={carouselInView ? { opacity: 1, x: 0 } : { opacity: 0, x: startOffset }}
           transition={{ duration: 0.58, delay: 0.08, ease: easeSmooth }}
-          className="mt-8 hidden items-center justify-center gap-0 md:flex"
+          className="mx-auto mt-2 hidden max-w-content items-center justify-center gap-0 px-4 md:flex"
         >
           {paginationDotsContent}
         </motion.div>
       )}
 
       {/* Mobile Non-Interactive Curvy Progress Indicator */}
-      <div aria-hidden="true" className="mt-6 flex items-center justify-center gap-1.5 md:hidden">
+      <div aria-hidden="true" className="mt-1 flex items-center justify-center gap-1.5 md:hidden">
         {UPCOMING_EVENTS.map((event, idx) => {
           const active = idx === selectedIndex;
           return (
@@ -389,7 +482,7 @@ export function UpcomingEvents() {
       id="events"
       className="relative w-full scroll-mt-24 overflow-x-clip bg-accent"
     >
-      {/* Rich Full-Width Background Theme: warm orange depth + layered curvy SVG waves + floating radial orbs */}
+      {/* Rich Full-Width Background Theme */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -470,7 +563,7 @@ export function UpcomingEvents() {
       </svg>
 
       {/* Main Content Frame */}
-      <div className="relative z-10 mx-auto max-w-content px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+      <div className="relative z-10 w-full py-10 sm:py-14 lg:py-16">
         <EventsCarouselBody
           key={direction}
           direction={direction}
