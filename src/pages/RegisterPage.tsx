@@ -371,7 +371,12 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             <LanguageSwitcher isScrolled={false} />
           </div>
 
-          <div className="mx-auto mt-5 flex max-w-3xl flex-col items-center text-center sm:mt-9">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto mt-5 flex max-w-3xl flex-col items-center text-center sm:mt-9"
+          >
             <BrandLogo alt={t('meta.logoAlt')} size="md" surface="onDark" priority />
 
             <span className="mt-4 inline-flex items-center rounded-full bg-accent px-3.5 py-1 text-xs font-bold text-navy sm:mt-5 sm:px-4">
@@ -385,7 +390,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             <p className="mt-2.5 max-w-[64ch] text-pretty text-xs leading-relaxed text-white/85 sm:mt-4 sm:text-base">
               {t('registration.intro')}
             </p>
-          </div>
+          </motion.div>
         </div>
       </header>
 
@@ -475,7 +480,12 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             className="space-y-4 sm:space-y-6"
           >
             {/* Card 1: Personal Information */}
-            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+            <motion.section
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-tint pb-3.5 sm:pb-4">
                 <div className="flex items-center gap-2.5">
                   <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
@@ -697,10 +707,15 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                   ) : null}
                 </div>
               </div>
-            </section>
+            </motion.section>
 
             {/* Card 2: Academic Background */}
-            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+            <motion.section
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.21, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8"
+            >
               <div className="flex items-center gap-2.5 border-b border-navy-tint pb-3.5 sm:pb-4">
                 <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
                   02
@@ -964,10 +979,15 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                   ) : null}
                 </div>
               </div>
-            </section>
+            </motion.section>
 
             {/* Card 3: Skills & Project Ideas */}
-            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+            <motion.section
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8"
+            >
               <div className="flex items-center gap-2.5 border-b border-navy-tint pb-3.5 sm:pb-4">
                 <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
                   03
@@ -1030,10 +1050,15 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                   ) : null}
                 </div>
               </div>
-            </section>
+            </motion.section>
 
             {/* Card 4: Experience & Preferred Roles */}
-            <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8">
+            <motion.section
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_8px_30px_rgba(12,49,101,0.06)] sm:rounded-3xl sm:p-8"
+            >
               <div className="flex items-center gap-2.5 border-b border-navy-tint pb-3.5 sm:pb-4">
                 <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg bg-navy-tint px-2 text-xs font-bold text-navy tabular-nums">
                   04
@@ -1221,7 +1246,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
                   />
                 </div>
               </div>
-            </section>
+            </motion.section>
 
             {/* Validation summary + Submit & Clear */}
             {errors.form ? (
