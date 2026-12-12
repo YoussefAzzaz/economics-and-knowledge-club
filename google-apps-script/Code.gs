@@ -880,6 +880,103 @@ function updateEventRegistrationStatus_(rowNum, nextStatus, expectedEmail) {
   };
 }
 
+function deleteEventRegistrationRecord_(rowNumber, expectedEmail, expectedEventId) {
+  var sheet = getEventRegistrationsSheet_();
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol === 0) {
+    throw new Error('ROW_NOT_FOUND');
+  }
+
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(normalizeHeaderKey_);
+  var emailIdx = headers.indexOf('email');
+  var eventIdIdx = headers.indexOf('event id');
+  var cleanEmail = String(expectedEmail || '').trim().toLowerCase();
+  var cleanEventId = String(expectedEventId || '').trim();
+
+  var targetRow = 0;
+  var requestedRow = parseInt(String(rowNumber || '0'), 10);
+  if (requestedRow >= 2 && requestedRow <= lastRow) {
+    var candidate = sheet.getRange(requestedRow, 1, 1, lastCol).getValues()[0];
+    var rowEmail = emailIdx >= 0 ? String(candidate[emailIdx] || '').trim().toLowerCase() : '';
+    var rowEvId = eventIdIdx >= 0 ? String(candidate[eventIdIdx] || '').trim() : '';
+    var emailMatches = !cleanEmail || rowEmail === cleanEmail;
+    var eventMatches = !cleanEventId || rowEvId === cleanEventId;
+    if (emailMatches && eventMatches) {
+      targetRow = requestedRow;
+    }
+  }
+
+  // Fallback scan in case rows shifted after another delete
+  if (!targetRow && cleanEmail && emailIdx >= 0) {
+    var allRows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+    for (var i = allRows.length - 1; i >= 0; i--) {
+      var rEmail = String(allRows[i][emailIdx] || '').trim().toLowerCase();
+      var rEvId = eventIdIdx >= 0 ? String(allRows[i][eventIdIdx] || '').trim() : '';
+      if (rEmail === cleanEmail && (!cleanEventId || rEvId === cleanEventId)) {
+        targetRow = i + 2;
+        break;
+      }
+    }
+  }
+
+  if (!targetRow) {
+    throw new Error('ROW_NOT_FOUND');
+  }
+
+  sheet.deleteRow(targetRow);
+  return {
+    deletedRow: targetRow,
+    events: readEventsList_(),
+  };
+}
+
+function deleteSubmissionRecord_(rowNumber, expectedEmail) {
+  var sheet = getTargetSheet_();
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol === 0) {
+    throw new Error('ROW_NOT_FOUND');
+  }
+
+  var headers = ensureHeaders_(sheet).map(normalizeHeaderKey_);
+  var colCount = Math.max(lastCol, headers.length);
+  var emailIdx = headers.indexOf('email');
+  var cleanEmail = String(expectedEmail || '').trim().toLowerCase();
+
+  var targetRow = 0;
+  var requestedRow = parseInt(String(rowNumber || '0'), 10);
+  if (requestedRow >= 2 && requestedRow <= lastRow) {
+    var candidate = sheet.getRange(requestedRow, 1, 1, colCount).getValues()[0];
+    var rowEmail = emailIdx >= 0 ? String(candidate[emailIdx] || '').trim().toLowerCase() : '';
+    if (!cleanEmail || rowEmail === cleanEmail) {
+      targetRow = requestedRow;
+    }
+  }
+
+  // Fallback scan in case rows shifted after an earlier deletion
+  if (!targetRow && cleanEmail && emailIdx >= 0) {
+    var allRows = sheet.getRange(2, 1, lastRow - 1, colCount).getValues();
+    for (var i = allRows.length - 1; i >= 0; i--) {
+      var rEmail = String(allRows[i][emailIdx] || '').trim().toLowerCase();
+      if (rEmail === cleanEmail) {
+        targetRow = i + 2;
+        break;
+      }
+    }
+  }
+
+  if (!targetRow) {
+    throw new Error('ROW_NOT_FOUND');
+  }
+
+  sheet.deleteRow(targetRow);
+  return {
+    deletedRow: targetRow,
+    total: Math.max(0, sheet.getLastRow() - 1),
+  };
+}
+
 function ensureHeaders_(sheet) {
   const lastRow = sheet.getLastRow();
   if (lastRow === 0) {
@@ -968,7 +1065,9 @@ function doPost(e) {
       action === 'saveEvent' ||
       action === 'deleteEvent' ||
       action === 'seedEvents' ||
-      action === 'updateEventRegistrationStatus'
+      action === 'updateEventRegistrationStatus' ||
+      action === 'deleteEventRegistration' ||
+      action === 'deleteSubmission'
     ) {
       const providedKey = String(body.key || '').trim();
       if (!providedKey || providedKey !== LEADER_PASSCODE) {
@@ -997,6 +1096,28 @@ function doPost(e) {
           rowNumber: updated.rowNumber,
           status: updated.status,
           events: updated.events,
+        });
+      }
+
+      if (action === 'deleteEventRegistration') {
+        var deletedEvReg = deleteEventRegistrationRecord_(
+          body.rowNumber,
+          body.email,
+          body.eventId
+        );
+        return jsonResponse_({
+          ok: true,
+          deletedRow: deletedEvReg.deletedRow,
+          events: deletedEvReg.events,
+        });
+      }
+
+      if (action === 'deleteSubmission') {
+        var deletedSub = deleteSubmissionRecord_(body.rowNumber, body.email);
+        return jsonResponse_({
+          ok: true,
+          deletedRow: deletedSub.deletedRow,
+          total: deletedSub.total,
         });
       }
     }
@@ -1129,6 +1250,48 @@ function doGet(e) {
         rowNumber: regUpdated.rowNumber,
         status: regUpdated.status,
         events: regUpdated.events,
+      });
+    } catch (err) {
+      return jsonResponse_({
+        ok: false,
+        error: String(err && err.message ? err.message : err),
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  // Authenticated GET fallback for deleting an event registration
+  if (params.action === 'deleteEventRegistration') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var delEv = deleteEventRegistrationRecord_(params.rowNumber, params.email, params.eventId);
+      return jsonResponse_({
+        ok: true,
+        deletedRow: delEv.deletedRow,
+        events: delEv.events,
+      });
+    } catch (err) {
+      return jsonResponse_({
+        ok: false,
+        error: String(err && err.message ? err.message : err),
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  // Authenticated GET fallback for deleting a club membership submission
+  if (params.action === 'deleteSubmission') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var delSub = deleteSubmissionRecord_(params.rowNumber, params.email);
+      return jsonResponse_({
+        ok: true,
+        deletedRow: delSub.deletedRow,
+        total: delSub.total,
       });
     } catch (err) {
       return jsonResponse_({

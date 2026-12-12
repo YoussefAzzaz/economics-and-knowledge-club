@@ -256,3 +256,56 @@ export async function updateSubmissionStatus(params: {
 
   return normalizeApplicationStatus(data.status || nextStatus);
 }
+
+export async function deleteSubmissionFromSheet(params: {
+  passcode: string;
+  record: SubmissionRecord;
+}): Promise<void> {
+  const { passcode, record } = params;
+  const endpoint = SITE_CONFIG.googleSheets.appsScriptUrl.trim();
+  const cleanKey = passcode.trim();
+
+  if (!endpoint) {
+    const localRows = readLocalList(LOCAL_SUBMISSIONS_KEY).filter((row) => row.id !== record.id);
+    writeLocalList(LOCAL_SUBMISSIONS_KEY, localRows);
+    return;
+  }
+
+  if (!cleanKey) {
+    throw new LeaderAuthError();
+  }
+
+  const query = new URLSearchParams({
+    action: 'deleteSubmission',
+    key: cleanKey,
+    rowNumber: String(record.rowNumber),
+    email: record.email,
+    _: String(Date.now()),
+  });
+
+  const response = await fetch(`${endpoint}?${query.toString()}`, {
+    method: 'GET',
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    ok?: boolean;
+    error?: string;
+    submissions?: unknown[];
+  };
+
+  // Detect older Code.gs deployment that ignored ?action=deleteSubmission and returned { submissions }
+  if (Array.isArray(data.submissions)) {
+    throw new StatusScriptUpdateRequiredError();
+  }
+
+  if (!data.ok) {
+    if (data.error === 'UNAUTHORIZED') {
+      throw new LeaderAuthError();
+    }
+    throw new Error(data.error || 'DELETE_SUBMISSION_FAILED');
+  }
+}

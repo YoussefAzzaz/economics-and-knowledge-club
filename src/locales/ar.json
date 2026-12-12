@@ -401,6 +401,14 @@
     },
     "modal": {
       "title": "تفاصيل طلب الانضمام",
+      "deleteBtn": "حذف الطلب",
+      "confirmDeleteTitle": "تأكيد حذف الطلب",
+      "confirmDeleteBody": "هل أنت متأكد من حذف استمارة «{{name}}»؟ سيتم حذفها نهائيًا من جدول البيانات.",
+      "confirmDeleteBtn": "نعم، احذف الطلب",
+      "deleting": "جارٍ حذف الطلب…",
+      "deletedSuccess": "تم حذف الطلب بنجاح.",
+      "deletedFail": "فشلت عملية حذف الطلب. يرجى المحاولة مجددًا.",
+      "redeployDeleteRequired": "لحذف الطلبات مباشرة من Google Sheets، حدّث كود google-apps-script/Code.gs وأعد نشره.",
       "close": "إغلاق",
       "status": "حالة الطلب",
       "submittedAt": "تاريخ الإرسال",
@@ -478,7 +486,10 @@
         "deletedFail": "فشلت عملية حذف الفعالية. يرجى المحاولة مجددًا.",
         "updatingReg": "جارٍ تحديث حالة المسجّل…",
         "updatedRegSuccess": "تم تحديث حالة المسجّل بنجاح.",
-        "updatedRegFail": "فشلت عملية تحديث حالة المسجّل."
+        "updatedRegFail": "فشلت عملية تحديث حالة المسجّل.",
+        "deletingReg": "جارٍ حذف تسجيل المشارك…",
+        "deletedRegSuccess": "تم حذف التسجيل بنجاح.",
+        "deletedRegFail": "فشلت عملية حذف التسجيل. يرجى المحاولة مجددًا."
       },
       "registrations": {
         "title": "تسجيلات الفعالية",
@@ -489,6 +500,10 @@
         "seatsSummary": "المقبولون: {{accepted}} من {{max}} مقعد",
         "totalCount": "إجمالي المسجلين: {{count}}",
         "notes": "ملاحظات",
+        "deleteBtn": "حذف",
+        "confirmDeleteTitle": "تأكيد حذف تسجيل الفعالية",
+        "confirmDeleteBody": "هل أنت متأكد من حذف تسجيل «{{name}}» من هذه الفعالية؟ سيتم حذفه نهائيًا من جدول البيانات.",
+        "confirmDeleteBtn": "نعم، احذف التسجيل",
         "futureEmailNote": "ملاحظة: سيتم لاحقًا إرسال بريد قبول تلقائي للمسجلين عند قبولهم."
       },
       "modal": {

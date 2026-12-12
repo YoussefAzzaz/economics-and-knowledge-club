@@ -55,6 +55,7 @@ import {
 import {
   EVENT_ICON_OPTIONS,
   deleteEventFromSheet,
+  deleteEventRegistrationFromSheet,
   fetchEventRegistrations,
   normalizeClubEvent,
   saveEventToSheet,
@@ -252,6 +253,7 @@ export function EventsManagerPanel({
   const [selectedRegistrant, setSelectedRegistrant] = useState<EventRegistrationRecord | null>(
     null
   );
+  const [deleteRegTarget, setDeleteRegTarget] = useState<EventRegistrationRecord | null>(null);
   const [exportingRegs, setExportingRegs] = useState(false);
 
   const activeRegsEvent = useMemo(
@@ -553,6 +555,56 @@ export function EventsManagerPanel({
           return;
         }
         showToast('error', t('dashboard.events.toast.updatedRegFail'), 7500);
+      });
+  };
+
+  // Non-blocking optimistic Delete for an Event Registrant with loading-bar toast & rollback
+  const handleConfirmDeleteRegistration = () => {
+    if (!deleteRegTarget) return;
+    const target = deleteRegTarget;
+    const prevRegs = eventRegistrations;
+    const prevEvents = events;
+
+    const optimisticRegs = prevRegs.filter((r) => r.id !== target.id);
+    const optimisticAccepted = optimisticRegs.filter((r) => r.status === 'Accepted').length;
+    const optimisticEvents = prevEvents.map((ev) =>
+      ev.id === target.eventId
+        ? {
+            ...ev,
+            registeredCount: optimisticRegs.length,
+            acceptedCount: optimisticAccepted,
+          }
+        : ev
+    );
+
+    setDeleteRegTarget(null);
+    if (selectedRegistrant?.id === target.id) {
+      setSelectedRegistrant(null);
+    }
+    setEventRegistrations(optimisticRegs);
+    onEventsUpdated(optimisticEvents, eventsMode);
+    showToast('pending', t('dashboard.events.toast.deletingReg'));
+
+    void deleteEventRegistrationFromSheet({
+      passcode: activeKey,
+      record: target,
+      liveBackendReady: eventsMode === 'live',
+    })
+      .then((res) => {
+        if (res.events) {
+          onEventsUpdated(res.events, eventsMode);
+        }
+        showToast('success', t('dashboard.events.toast.deletedRegSuccess'), 4500);
+      })
+      .catch((err) => {
+        setEventRegistrations(prevRegs);
+        onEventsUpdated(prevEvents, eventsMode);
+        if (err instanceof LeaderAuthError) {
+          setToast(null);
+          onAuthExpired();
+          return;
+        }
+        showToast('error', t('dashboard.events.toast.deletedRegFail'), 7500);
       });
   };
 
@@ -990,6 +1042,16 @@ export function EventsManagerPanel({
                         <span>{t('dashboard.status.refuseBtn')}</span>
                       </button>
                     ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => setDeleteRegTarget(reg)}
+                      aria-label={t('dashboard.events.registrations.deleteBtn')}
+                      title={t('dashboard.events.registrations.deleteBtn')}
+                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-navy/15 bg-white text-body transition-colors hover:border-accent hover:bg-accent/15 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -1010,15 +1072,18 @@ export function EventsManagerPanel({
               onClick={(e) => e.stopPropagation()}
               className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-[0_24px_64px_rgba(12,49,101,0.3)]"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-navy-tint px-6 py-5">
-                <div>
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-navy-tint px-6 py-5">
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-accent">{activeRegsEvent.title[lang]}</p>
-                  <h2 id="evreg-detail-title" className="mt-0.5 text-lg font-bold text-navy">
+                  <h2
+                    id="evreg-detail-title"
+                    className="mt-0.5 break-words text-lg font-bold text-navy"
+                  >
                     {selectedRegistrant.fullName}
                   </h2>
                 </div>
                 <span
-                  className={`inline-flex items-center rounded-full px-3 py-1 text-xs ${regStatusBadgeClass(
+                  className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs ${regStatusBadgeClass(
                     selectedRegistrant.status
                   )}`}
                 >
@@ -1030,7 +1095,7 @@ export function EventsManagerPanel({
                 </span>
               </div>
 
-              <div className="space-y-3.5 overflow-y-auto p-6">
+              <div className="ekc-scrollbar flex-1 space-y-3.5 overflow-y-auto p-6">
                 <div className="rounded-2xl bg-navy-tint/45 p-3.5">
                   <p className="text-xs font-semibold text-body/80">
                     {t('dashboard.modal.submittedAt')}
@@ -1081,7 +1146,7 @@ export function EventsManagerPanel({
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-navy-tint px-6 py-4">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-navy-tint px-6 py-4">
                 <div className="flex flex-wrap items-center gap-2">
                   {selectedRegistrant.status !== 'Accepted' ? (
                     <button
@@ -1115,6 +1180,14 @@ export function EventsManagerPanel({
                       <span>{t('dashboard.status.resetBtn')}</span>
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setDeleteRegTarget(selectedRegistrant)}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3.5 py-2 text-xs font-semibold text-body transition-colors hover:border-accent hover:bg-accent/15 hover:text-navy"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    <span>{t('dashboard.events.registrations.deleteBtn')}</span>
+                  </button>
                 </div>
 
                 <button
@@ -1123,6 +1196,50 @@ export function EventsManagerPanel({
                   className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-navy px-5 py-2 text-xs font-bold text-white hover:bg-navy-light"
                 >
                   {t('dashboard.modal.close')}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Delete Event Registration Confirmation Modal */}
+        {deleteRegTarget ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="evreg-delete-title"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-navy/60 p-4 backdrop-blur-sm"
+            onClick={() => setDeleteRegTarget(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl border border-navy/15 bg-white p-6 shadow-[0_24px_64px_rgba(12,49,101,0.3)]"
+            >
+              <h2 id="evreg-delete-title" className="text-lg font-bold text-navy">
+                {t('dashboard.events.registrations.confirmDeleteTitle')}
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-body">
+                {t('dashboard.events.registrations.confirmDeleteBody', {
+                  name: deleteRegTarget.fullName,
+                })}
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setDeleteRegTarget(null)}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-navy/20 bg-white px-5 py-2 text-sm font-semibold text-navy hover:bg-navy-tint/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {t('dashboard.events.cancelBtn')}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteRegistration}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span>{t('dashboard.events.registrations.confirmDeleteBtn')}</span>
                 </button>
               </div>
             </div>
@@ -1487,7 +1604,7 @@ export function EventsManagerPanel({
             className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-[0_24px_64px_rgba(12,49,101,0.32)]"
           >
             {/* Sticky Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-navy-tint bg-white px-6 py-5">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-navy-tint bg-white px-6 py-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wide text-accent">
                   {t('dashboard.tabs.events')}
@@ -1510,7 +1627,7 @@ export function EventsManagerPanel({
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 space-y-6 overflow-y-auto p-6">
+            <div className="ekc-scrollbar flex-1 space-y-6 overflow-y-auto p-6">
               {formError ? (
                 <div
                   role="alert"
@@ -1844,7 +1961,7 @@ export function EventsManagerPanel({
             </div>
 
             {/* Sticky Footer */}
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-navy-tint bg-white px-6 py-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-navy-tint bg-white px-6 py-4">
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}

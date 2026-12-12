@@ -589,3 +589,75 @@ export async function updateEventRegistrationStatus(params: {
     events: syncedEvents,
   };
 }
+
+export async function deleteEventRegistrationFromSheet(params: {
+  passcode: string;
+  record: EventRegistrationRecord;
+  liveBackendReady: boolean;
+}): Promise<{ events?: ClubEvent[] }> {
+  const { passcode, record, liveBackendReady } = params;
+  const endpoint = SITE_CONFIG.googleSheets.appsScriptUrl.trim();
+
+  if (!endpoint || !liveBackendReady) {
+    const remaining = readLocalRegistrations().filter((row) => row.id !== record.id);
+    writeLocalRegistrations(remaining);
+    const counts = new Map<string, { total: number; accepted: number }>();
+    for (const r of remaining) {
+      const entry = counts.get(r.eventId) ?? { total: 0, accepted: 0 };
+      entry.total += 1;
+      if (r.status === 'Accepted') entry.accepted += 1;
+      counts.set(r.eventId, entry);
+    }
+    const nextEvents = getCachedEvents().map((ev) => {
+      const c = counts.get(ev.id) ?? { total: 0, accepted: 0 };
+      return { ...ev, registeredCount: c.total, acceptedCount: c.accepted };
+    });
+    writeCachedEvents(nextEvents);
+    return { events: nextEvents };
+  }
+
+  const cleanKey = passcode.trim();
+  if (!cleanKey) {
+    throw new LeaderAuthError();
+  }
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8',
+    },
+    body: JSON.stringify({
+      action: 'deleteEventRegistration',
+      key: cleanKey,
+      rowNumber: record.rowNumber,
+      email: record.email,
+      eventId: record.eventId,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    ok?: boolean;
+    error?: string;
+    events?: Partial<ClubEvent>[];
+  };
+
+  if (!data.ok) {
+    if (data.error === 'UNAUTHORIZED') {
+      throw new LeaderAuthError();
+    }
+    throw new Error(data.error || 'DELETE_EVENT_REG_FAILED');
+  }
+
+  const syncedEvents = Array.isArray(data.events)
+    ? data.events.map((item) => normalizeClubEvent(item)).filter((item) => item.title.ar.length > 0)
+    : undefined;
+  if (syncedEvents) {
+    writeCachedEvents(syncedEvents);
+  }
+
+  return { events: syncedEvents };
+}
