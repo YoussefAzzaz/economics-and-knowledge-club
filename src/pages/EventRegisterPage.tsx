@@ -43,6 +43,7 @@ import {
   submitEventRegistration,
   type EventsSyncMode,
 } from '../services/eventsApi';
+import { useSubmissionToast } from '../components/SubmissionToast';
 
 const EVENT_ICON_MAP: Record<EventIconKey, typeof BriefcaseBusiness> = {
   briefcase: BriefcaseBusiness,
@@ -62,6 +63,7 @@ interface EventRegisterPageProps {
 
 export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPageProps) {
   const { t, i18n } = useTranslation();
+  const { showToast, updateToast } = useSubmissionToast();
   const lang = ((i18n.resolvedLanguage || 'ar').slice(0, 2) as SupportedLanguage) || 'ar';
   const isRtl = lang === 'ar';
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
@@ -82,9 +84,10 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
   const [yearLevel, setYearLevel] = useState<string>(YEAR_LEVEL_OPTIONS[0].value);
   const [yearLevelOther, setYearLevelOther] = useState('');
   const [notes, setNotes] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [submissionState, setSubmissionState] = useState<'idle' | 'pending' | 'success' | 'error'>(
+    'idle'
+  );
 
   useEffect(() => {
     let active = true;
@@ -120,7 +123,7 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
     [facultyId]
   );
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!event) return;
 
@@ -146,35 +149,51 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
       specialityValue,
       customSpeciality
     );
+    const localizedTitle = event.title[lang];
 
-    setSubmitting(true);
+    // Non-blocking submit: immediately show in-progress card + global floating loading-bar toast
     setFormError(null);
+    setSubmissionState('pending');
+    const toastId = showToast(
+      'pending',
+      t('events.detail.toast.pending', { title: localizedTitle })
+    );
 
-    try {
-      const res = await submitEventRegistration({
-        payload: {
-          eventId: event.id,
-          eventTitle: event.title.ar || event.title.en || event.id,
-          fullName: cleanName,
-          email: cleanEmail,
-          phoneNumber: cleanPhone,
-          facultySpeciality,
-          yearLevel,
-          yearLevelOther: yearLevel === 'Other' ? yearLevelOther.trim() : '',
-          notes: notes.trim(),
-          language: lang,
-        },
-        liveBackendReady: eventsMode === 'live',
+    void submitEventRegistration({
+      payload: {
+        eventId: event.id,
+        eventTitle: event.title.ar || event.title.en || event.id,
+        fullName: cleanName,
+        email: cleanEmail,
+        phoneNumber: cleanPhone,
+        facultySpeciality,
+        yearLevel,
+        yearLevelOther: yearLevel === 'Other' ? yearLevelOther.trim() : '',
+        notes: notes.trim(),
+        language: lang,
+      },
+      liveBackendReady: eventsMode === 'live',
+    })
+      .then((res) => {
+        setEvents(res.events);
+        setEventsMode(res.mode);
+        setSubmissionState('success');
+        updateToast(
+          toastId,
+          'success',
+          t('events.detail.toast.success', { title: localizedTitle }),
+          6500
+        );
+      })
+      .catch(() => {
+        setSubmissionState('error');
+        updateToast(
+          toastId,
+          'error',
+          t('events.detail.toast.error', { title: localizedTitle }),
+          9000
+        );
       });
-
-      setEvents(res.events);
-      setEventsMode(res.mode);
-      setSubmitted(true);
-    } catch {
-      setFormError(t('events.detail.submitError'));
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const IconComponent = event ? EVENT_ICON_MAP[event.icon] ?? BriefcaseBusiness : BriefcaseBusiness;
@@ -437,25 +456,69 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
                     <span>{t('registration.backToHome')}</span>
                   </button>
                 </div>
-              ) : submitted ? (
+              ) : submissionState !== 'idle' ? (
                 <div className="rounded-3xl border border-navy/15 bg-navy-tint/45 p-7 text-center">
-                  <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-navy shadow-sm">
-                    <CheckCircle2 className="h-8 w-8" strokeWidth={2.2} aria-hidden="true" />
+                  {submissionState === 'pending' ? (
+                    <>
+                      <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-navy text-white shadow-sm">
+                        <RefreshCw className="h-7 w-7 animate-spin" strokeWidth={2.2} aria-hidden="true" />
+                      </div>
+                      <h2 className="mt-4 text-xl font-bold text-navy sm:text-2xl">
+                        {t('events.detail.inProgressTitle')}
+                      </h2>
+                      <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-relaxed text-body sm:text-base">
+                        {t('events.detail.inProgressBody', { title: event.title[lang] })}
+                      </p>
+                      <div className="mx-auto mt-4 h-1.5 max-w-xs overflow-hidden rounded-full bg-white">
+                        <div className="ekc-progress-indeterminate h-full w-2/5 rounded-full bg-accent" />
+                      </div>
+                    </>
+                  ) : submissionState === 'success' ? (
+                    <>
+                      <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-navy shadow-sm">
+                        <CheckCircle2 className="h-8 w-8" strokeWidth={2.2} aria-hidden="true" />
+                      </div>
+                      <h2 className="mt-4 text-xl font-bold text-navy sm:text-2xl">
+                        {t('events.detail.doneTitle')}
+                      </h2>
+                      <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-relaxed text-body sm:text-base">
+                        {t('events.detail.doneBody', { title: event.title[lang] })}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-navy shadow-sm">
+                        <AlertCircle className="h-8 w-8" strokeWidth={2.2} aria-hidden="true" />
+                      </div>
+                      <h2 className="mt-4 text-xl font-bold text-navy sm:text-2xl">
+                        {t('events.detail.failedTitle')}
+                      </h2>
+                      <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-relaxed text-body sm:text-base">
+                        {t('events.detail.submitError')}
+                      </p>
+                    </>
+                  )}
+
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    {submissionState === 'error' ? (
+                      <button
+                        type="button"
+                        onClick={() => setSubmissionState('idle')}
+                        className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-bold text-navy transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        <span>{t('events.detail.retryBtn')}</span>
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      onClick={onNavigateHome}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-navy px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <BackArrow className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      <span>{t('registration.backToHome')}</span>
+                    </button>
                   </div>
-                  <h2 className="mt-4 text-xl font-bold text-navy sm:text-2xl">
-                    {t('events.detail.doneTitle')}
-                  </h2>
-                  <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-relaxed text-body sm:text-base">
-                    {t('events.detail.doneBody', { title: event.title[lang] })}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onNavigateHome}
-                    className="mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-navy px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <BackArrow className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    <span>{t('registration.backToHome')}</span>
-                  </button>
                 </div>
               ) : (
                 <form
@@ -659,13 +722,10 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
 
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3 text-sm font-bold text-navy shadow-[0_8px_22px_rgba(240,156,65,0.32)] transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:text-base"
+                    className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3 text-sm font-bold text-navy shadow-[0_8px_22px_rgba(240,156,65,0.32)] transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:text-base"
                   >
                     <Send className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                    <span>
-                      {submitting ? t('events.detail.submitting') : t('events.detail.submit')}
-                    </span>
+                    <span>{t('events.detail.submit')}</span>
                   </button>
                 </form>
               )}

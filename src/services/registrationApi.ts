@@ -66,31 +66,62 @@ function toLocalRecord(payload: RegistrationPayload, existingCount: number): Sub
 }
 
 /**
- * Fires the Google Apps Script write in the background without blocking the Done UI
- * or navigation back to the main site (`keepalive: true` + `mode: 'no-cors'`).
+ * Sends the club membership registration to Google Apps Script in the background
+ * without blocking the UI (`keepalive: true`) and resolves/rejects so callers can
+ * update a non-blocking floating status toast.
  */
-export function submitRegistrationInBackground(payload: RegistrationPayload): void {
+export async function submitRegistrationInBackground(
+  payload: RegistrationPayload
+): Promise<'live' | 'local'> {
   const existingLocal = readLocalList(LOCAL_SUBMISSIONS_KEY);
   const record = toLocalRecord(payload, existingLocal.length);
   writeLocalList(LOCAL_SUBMISSIONS_KEY, [record, ...existingLocal]);
 
   const endpoint = SITE_CONFIG.googleSheets.appsScriptUrl.trim();
   if (!endpoint) {
-    return;
+    return 'local';
   }
 
-  void fetch(endpoint, {
-    method: 'POST',
-    mode: 'no-cors',
-    keepalive: true,
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8',
-    },
-    body: JSON.stringify(payload),
-  }).catch(() => {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      keepalive: true,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP_${response.status}`);
+    }
+
+    // Parse JSON response if readable (Google Apps Script returns { ok: true })
+    try {
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+      if (data && data.ok === false) {
+        throw new Error(data.error || 'SUBMISSION_FAILED');
+      }
+    } catch (parseErr) {
+      if (parseErr instanceof Error && parseErr.message !== 'Unexpected end of JSON input') {
+        if (!parseErr.message.includes('JSON')) {
+          throw parseErr;
+        }
+      }
+    }
+
+    return 'live';
+  } catch (err) {
     const pending = readLocalList(PENDING_SYNC_KEY);
     writeLocalList(PENDING_SYNC_KEY, [record, ...pending]);
-  });
+    throw err;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 }
 
 export interface LeaderFetchResult {

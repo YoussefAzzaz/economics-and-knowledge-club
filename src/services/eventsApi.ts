@@ -407,6 +407,7 @@ export async function submitEventRegistration(params: {
 
   const response = await fetch(endpoint, {
     method: 'POST',
+    keepalive: true,
     headers: {
       'Content-Type': 'text/plain;charset=utf-8',
     },

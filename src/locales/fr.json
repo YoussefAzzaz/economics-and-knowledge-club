@@ -171,7 +171,16 @@
       "requiredError": "Veuillez renseigner correctement tous les champs obligatoires.",
       "doneTitle": "Inscription enregistrée !",
       "doneBody": "Merci pour votre inscription à « {{title}} ». Votre demande a bien été transmise et vous serez informé(e) dès validation.",
-      "doneClose": "Retour aux événements"
+      "doneClose": "Retour aux événements",
+      "inProgressTitle": "Inscription en cours de traitement…",
+      "inProgressBody": "Vos informations pour « {{title}} » sont en cours d’enregistrement. Vous pouvez revenir au site et une notification confirmera la fin de l’opération.",
+      "failedTitle": "Échec de l’inscription",
+      "retryBtn": "Réessayer",
+      "toast": {
+        "pending": "Traitement de votre inscription à « {{title}} » en cours…",
+        "success": "Inscription à « {{title}} » confirmée ! Vous serez informé(e) dès sa validation.",
+        "error": "L’envoi de votre inscription à « {{title}} » a échoué. Vérifiez votre connexion et réessayez."
+      }
     },
     "directPage": {
       "loading": "Chargement des détails de l’événement…",
@@ -309,8 +318,18 @@
     "done": {
       "title": "Candidature enregistrée !",
       "message": "Merci pour votre inscription. Vos informations ont bien été transmises et vous serez informé(e) dès que votre candidature sera acceptée.",
+      "inProgressTitle": "Candidature en cours d’envoi…",
+      "inProgressMessage": "Votre formulaire est en cours de traitement. Vous pouvez retourner au site principal et une notification vous confirmera la fin de l’envoi.",
+      "failedTitle": "Échec de l’envoi",
+      "failedMessage": "Une erreur de connexion est survenue. Vérifiez votre connexion Internet puis réessayez.",
+      "retryBtn": "Réessayer l’envoi",
       "redirectNotice": "Retour automatique vers le site principal dans {{seconds}} s…",
       "returnNow": "Retourner au site principal"
+    },
+    "toast": {
+      "pending": "Envoi de votre demande d’adhésion en cours…",
+      "success": "Votre demande d’adhésion a été envoyée avec succès !",
+      "error": "L’envoi de votre demande d’adhésion a échoué. Vérifiez votre connexion et réessayez."
     }
   },
   "dashboard": {

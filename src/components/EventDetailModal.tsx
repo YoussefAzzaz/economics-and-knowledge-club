@@ -6,7 +6,6 @@ import {
   Building2,
   CalendarDays,
   Camera,
-  CheckCircle2,
   Film,
   Info,
   Laptop,
@@ -32,6 +31,7 @@ import {
 } from '../data/mascaraUniversity';
 import { YEAR_LEVEL_OPTIONS } from '../data/registrationForm';
 import { submitEventRegistration, type EventsSyncMode } from '../services/eventsApi';
+import { useSubmissionToast } from './SubmissionToast';
 
 const EVENT_ICON_MAP: Record<EventIconKey, typeof BriefcaseBusiness> = {
   briefcase: BriefcaseBusiness,
@@ -60,6 +60,7 @@ export function EventDetailModal({
   onEventsUpdated,
 }: EventDetailModalProps) {
   const { t } = useTranslation();
+  const { showToast, updateToast } = useSubmissionToast();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -71,14 +72,10 @@ export function EventDetailModal({
   const [yearLevelOther, setYearLevelOther] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     if (!event) return;
     setFormError(null);
-    setSubmitting(false);
-    setSubmitted(false);
     setNotes('');
   }, [event?.id]);
 
@@ -96,7 +93,7 @@ export function EventDetailModal({
     }
 
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
+      if (e.key === 'Escape') {
         onClose();
       }
     };
@@ -107,7 +104,7 @@ export function EventDetailModal({
       htmlEl.style.paddingRight = prevPaddingRight;
       document.removeEventListener('keydown', handleKey);
     };
-  }, [event, submitting, onClose]);
+  }, [event, onClose]);
 
   const selectedFaculty = useMemo(
     () => MASCARA_FACULTIES.find((f) => f.id === facultyId) ?? MASCARA_FACULTIES[0],
@@ -124,7 +121,7 @@ export function EventDetailModal({
   const isFull = isSeatLimited && availablePlaces !== null && availablePlaces <= 0;
   const isOpenForRegistration = event.status === 'open_for_registration';
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const cleanName = fullName.trim();
     const cleanEmail = email.trim();
@@ -143,39 +140,52 @@ export function EventDetailModal({
       return;
     }
 
-    setSubmitting(true);
-    setFormError(null);
+    const facultySpeciality = serializeFacultySpeciality(
+      selectedFaculty,
+      specialityValue,
+      customSpeciality
+    );
+    const localizedTitle = event.title[lang];
 
-    try {
-      const facultySpeciality = serializeFacultySpeciality(
-        selectedFaculty,
-        specialityValue,
-        customSpeciality
-      );
+    // Non-blocking submit: close modal immediately and track progress via floating loading-bar toast
+    const toastId = showToast(
+      'pending',
+      t('events.detail.toast.pending', { title: localizedTitle })
+    );
+    onClose();
 
-      const res = await submitEventRegistration({
-        liveBackendReady,
-        payload: {
-          eventId: event.id,
-          eventTitle: event.title.ar,
-          fullName: cleanName,
-          email: cleanEmail,
-          phoneNumber: cleanPhone,
-          facultySpeciality,
-          yearLevel,
-          yearLevelOther: yearLevel === 'Other' ? yearLevelOther.trim() : '',
-          notes: notes.trim(),
-          language: lang,
-        },
+    void submitEventRegistration({
+      liveBackendReady,
+      payload: {
+        eventId: event.id,
+        eventTitle: event.title.ar,
+        fullName: cleanName,
+        email: cleanEmail,
+        phoneNumber: cleanPhone,
+        facultySpeciality,
+        yearLevel,
+        yearLevelOther: yearLevel === 'Other' ? yearLevelOther.trim() : '',
+        notes: notes.trim(),
+        language: lang,
+      },
+    })
+      .then((res) => {
+        onEventsUpdated(res.events, res.mode);
+        updateToast(
+          toastId,
+          'success',
+          t('events.detail.toast.success', { title: localizedTitle }),
+          6500
+        );
+      })
+      .catch(() => {
+        updateToast(
+          toastId,
+          'error',
+          t('events.detail.toast.error', { title: localizedTitle }),
+          9000
+        );
       });
-
-      onEventsUpdated(res.events, res.mode);
-      setSubmitted(true);
-    } catch {
-      setFormError(t('events.detail.submitError'));
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   return createPortal(
@@ -184,7 +194,7 @@ export function EventDetailModal({
       aria-modal="true"
       aria-labelledby="public-event-modal-title"
       className="fixed inset-0 z-[80] flex items-center justify-center bg-navy/65 p-3.5 backdrop-blur-md sm:p-6"
-      onClick={() => !submitting && onClose()}
+      onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -222,7 +232,6 @@ export function EventDetailModal({
 
             <button
               type="button"
-              disabled={submitting}
               onClick={onClose}
               aria-label={t('events.detail.close')}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -304,25 +313,6 @@ export function EventDetailModal({
             <div className="flex items-start gap-3 rounded-2xl border border-accent bg-accent/15 p-4 text-sm font-semibold text-navy">
               <Ticket className="mt-0.5 h-5 w-5 shrink-0 text-navy" strokeWidth={2} aria-hidden="true" />
               <span>{t('events.detail.fullNotice')}</span>
-            </div>
-          ) : submitted ? (
-            <div className="rounded-3xl border border-navy/15 bg-navy-tint/45 p-6 text-center">
-              <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-navy shadow-sm">
-                <CheckCircle2 className="h-7 w-7" strokeWidth={2.2} aria-hidden="true" />
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-navy sm:text-xl">
-                {t('events.detail.doneTitle')}
-              </h3>
-              <p className="mx-auto mt-2 max-w-[46ch] text-sm leading-relaxed text-body">
-                {t('events.detail.doneBody', { title: event.title[lang] })}
-              </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="mt-5 inline-flex min-h-[46px] items-center justify-center rounded-xl bg-navy px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {t('events.detail.doneClose')}
-              </button>
             </div>
           ) : (
             <form
@@ -524,13 +514,10 @@ export function EventDetailModal({
 
               <button
                 type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3 text-sm font-bold text-navy shadow-[0_8px_22px_rgba(240,156,65,0.32)] transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:text-base"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3 text-sm font-bold text-navy shadow-[0_8px_22px_rgba(240,156,65,0.32)] transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:text-base"
               >
                 <Send className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                <span>
-                  {submitting ? t('events.detail.submitting') : t('events.detail.submit')}
-                </span>
+                <span>{t('events.detail.submit')}</span>
               </button>
             </form>
           )}
