@@ -72,7 +72,10 @@ function AppShell() {
         el?.scrollIntoView({ behavior: 'smooth' });
       });
     } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      // Use 'instant' so `html { scroll-behavior: smooth }` never triggers a visible scroll-up
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
     }
   }, []);
 
@@ -113,6 +116,12 @@ function AppShell() {
       pendingNavRef.current = null;
       navigate(pending.path, pending.hash);
     }
+    // Ensure scroll is locked at top immediately after React swaps the page while still covered
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    });
     setCurtainPhase('holding');
     if (curtainTimerRef.current) {
       window.clearTimeout(curtainTimerRef.current);
@@ -122,7 +131,7 @@ function AppShell() {
       curtainTimerRef.current = window.setTimeout(() => {
         setCurtainPhase('idle');
       }, 480);
-    }, 65);
+    }, 85);
   }, [navigate]);
 
   const handleCurtainExited = useCallback(() => {
