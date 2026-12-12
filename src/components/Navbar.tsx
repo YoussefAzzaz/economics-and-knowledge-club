@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
-import { SITE_CONFIG } from '../config';
+import { SITE_CONFIG, toAppUrl } from '../config';
 import { BrandLogo } from './BrandLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
@@ -118,7 +118,7 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
 
           {/* Desktop Orange CTA */}
           <a
-            href={SITE_CONFIG.routes.register}
+            href={toAppUrl(SITE_CONFIG.routes.register)}
             onClick={(e) => {
               e.preventDefault();
               setMobileOpen(false);
@@ -178,7 +178,7 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
               </ul>
               <div className="mt-4 border-t border-navy-tint pt-4">
                 <a
-                  href={SITE_CONFIG.routes.register}
+                  href={toAppUrl(SITE_CONFIG.routes.register)}
                   onClick={(e) => {
                     e.preventDefault();
                     setMobileOpen(false);

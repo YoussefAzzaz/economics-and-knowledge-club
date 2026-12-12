@@ -1,3 +1,25 @@
+const BASE_PREFIX = import.meta.env.BASE_URL.replace(/\/+$/, '');
+
+export function toAppUrl(routePath: string, hash?: string): string {
+  const cleanRoute =
+    routePath === '/' ? '/' : routePath.startsWith('/') ? routePath : `/${routePath}`;
+  const fullPath = BASE_PREFIX
+    ? cleanRoute === '/'
+      ? `${BASE_PREFIX}/`
+      : `${BASE_PREFIX}${cleanRoute}`
+    : cleanRoute;
+  return hash ? `${fullPath}${hash}` : fullPath;
+}
+
+export function stripBasePath(pathname: string): string {
+  let clean = pathname;
+  if (BASE_PREFIX && clean.startsWith(BASE_PREFIX)) {
+    clean = clean.slice(BASE_PREFIX.length) || '/';
+  }
+  clean = clean.replace(/\/+$/, '');
+  return clean || '/';
+}
+
 export const SITE_CONFIG = {
   shortName: 'EKC',
   clubNameAr: 'نادي الاقتصاد والمعرفة',
@@ -12,6 +34,7 @@ export const SITE_CONFIG = {
      * Deployed Google Apps Script Web App URL (ending in /exec).
      */
     appsScriptUrl:
+      (import.meta.env.VITE_APPS_SCRIPT_URL as string | undefined) ||
       'https://script.google.com/macros/s/AKfycbwZNrTxEipy3T5SvVJhM6rGj4E77N7ri3aPHekBceN7zCyoiFlj2HsLl1aYjO8C4TlM/exec',
   },
   registrationFormUrl: 'https://forms.gle/PfwVP89g9zH2snDP9',

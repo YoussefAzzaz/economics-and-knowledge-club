@@ -354,6 +354,63 @@
       "preferredRoles": "Rôles préférés",
       "thoughts": "Remarques ou questions",
       "none": "—"
+    },
+    "tabs": {
+      "applications": "Candidatures",
+      "events": "Événements à venir"
+    },
+    "events": {
+      "sectionTitle": "Gestion des événements à venir",
+      "sectionSubtitle": "Ajoutez ou modifiez les événements du club directement dans Google Sheets ; les mises à jour s’affichent automatiquement sur la page d’accueil.",
+      "redeployBanner": "Pour synchroniser les événements dans l’onglet Events de votre feuille Google Sheets pour tous les visiteurs, collez le nouveau google-apps-script/Code.gs et redéployez-le. Vos modifications sont enregistrées localement dans ce navigateur pour le test.",
+      "addBtn": "Ajouter un événement",
+      "editBtn": "Modifier",
+      "deleteBtn": "Supprimer",
+      "confirmDeleteTitle": "Confirmer la suppression",
+      "confirmDeleteBody": "Voulez-vous vraiment supprimer « {{title}} » ? L’événement sera retiré du site et de la feuille de calcul.",
+      "confirmDeleteBtn": "Supprimer l’événement",
+      "cancelBtn": "Annuler",
+      "searchPlaceholder": "Rechercher un événement par titre ou description…",
+      "showing": "Affichage de {{count}} sur {{total}} événements",
+      "exportExcel": "Exporter Excel",
+      "empty": "Aucun événement ne correspond à votre recherche.",
+      "stats": {
+        "total": "Total événements",
+        "featured": "Événements phares",
+        "open": "Ouverts à tous",
+        "registration": "Sur inscription"
+      },
+      "savedLive": "Événement enregistré et synchronisé avec Google Sheets.",
+      "savedLocal": "Événement enregistré localement pour le test. Redéployez Code.gs pour synchroniser avec Google Sheets.",
+      "deletedLive": "Événement supprimé de Google Sheets.",
+      "deletedLocal": "Événement supprimé localement pour le test.",
+      "saveFailed": "Impossible d’enregistrer l’événement. Veuillez réessayer.",
+      "deleteFailed": "Impossible de supprimer l’événement. Veuillez réessayer.",
+      "modal": {
+        "addTitle": "Ajouter un événement",
+        "editTitle": "Modifier l’événement",
+        "iconLabel": "Icône de l’événement",
+        "accessLabel": "Type d’accès",
+        "featuredLabel": "Mettre en avant (badge « Événement phare »)",
+        "keepUntranslatedLabel": "Conserver le titre arabe identique en français et en anglais",
+        "langHint": "L’arabe est obligatoire. Si les champs français ou anglais restent vides, le texte arabe est repris automatiquement.",
+        "titleLabel": "Titre de l’événement",
+        "titlePlaceholderAr": "مثال: ورشة تحليل البيانات الاقتصادية",
+        "titlePlaceholderFr": "Ex. : Atelier d’analyse de données économiques",
+        "titlePlaceholderEn": "e.g., Economic Data Analysis Workshop",
+        "descriptionLabel": "Description",
+        "descriptionPlaceholderAr": "وصف مختصر وواضح عن محتوى الفعالية…",
+        "descriptionPlaceholderFr": "Brève description claire du contenu de l’événement…",
+        "descriptionPlaceholderEn": "Short, concrete summary of what participants will gain…",
+        "dateLabel": "Date ou statut",
+        "datePlaceholderAr": "قريبًا (أو مثلًا: 15 ماي 2026)",
+        "datePlaceholderFr": "Bientôt (ou ex. : 15 mai 2026)",
+        "datePlaceholderEn": "Coming soon (or e.g., May 15, 2026)",
+        "titleRequiredError": "Veuillez renseigner le titre en arabe.",
+        "descriptionRequiredError": "Veuillez renseigner une courte description en arabe.",
+        "saveBtn": "Enregistrer l’événement",
+        "savingBtn": "Enregistrement…"
+      }
     }
   }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpLeft, ArrowUpRight, Maximize2 } from 'lucide-react';
-import { SITE_CONFIG } from '../config';
+import { SITE_CONFIG, toAppUrl } from '../config';
 import { QrCodeCard } from '../components/QrCodeCard';
 import { Reveal } from '../components/Reveal';
 import { SectionBackdrop } from '../components/SectionBackdrop';
@@ -250,7 +250,7 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
           <Reveal direction="right" delay={0.08} className="relative z-10">
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:mt-9">
               <a
-                href={SITE_CONFIG.routes.register}
+                href={toAppUrl(SITE_CONFIG.routes.register)}
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigateRegister();
