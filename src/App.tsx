@@ -22,6 +22,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { LeaderDashboardPage } from './pages/LeaderDashboardPage';
 import { EventRegisterPage } from './pages/EventRegisterPage';
 import { SubmissionToastProvider } from './components/SubmissionToast';
+import { RouteTransitionCurtain, type CurtainPhase } from './components/RouteTransitionCurtain';
 
 function AppShell() {
   const { t, i18n } = useTranslation();
@@ -34,6 +35,18 @@ function AppShell() {
   const [routeSearch, setRouteSearch] = useState<string>(() => window.location.search);
   const [heroInView, setHeroInView] = useState(true);
   const [joinInView, setJoinInView] = useState(false);
+
+  const [curtainPhase, setCurtainPhase] = useState<CurtainPhase>('idle');
+  const pendingNavRef = useRef<{ path: string; hash?: string } | null>(null);
+  const curtainTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (curtainTimerRef.current) {
+        window.clearTimeout(curtainTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -61,6 +74,63 @@ function AppShell() {
     } else {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
+  }, []);
+
+  const navigateWithCurtain = useCallback(
+    (targetPath: string, hash?: string) => {
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      if (reducedMotion) {
+        navigate(targetPath, hash);
+        return;
+      }
+
+      if (curtainPhase !== 'idle') return;
+      pendingNavRef.current = { path: targetPath, hash };
+      setCurtainPhase('entering');
+
+      // Safety fallback in case the browser throttles animation callbacks (e.g., background tab)
+      if (curtainTimerRef.current) {
+        window.clearTimeout(curtainTimerRef.current);
+      }
+      curtainTimerRef.current = window.setTimeout(() => {
+        const pending = pendingNavRef.current;
+        if (pending) {
+          pendingNavRef.current = null;
+          navigate(pending.path, pending.hash);
+        }
+        setCurtainPhase('idle');
+      }, 1100);
+    },
+    [curtainPhase, navigate]
+  );
+
+  const handleCurtainEntered = useCallback(() => {
+    const pending = pendingNavRef.current;
+    if (pending) {
+      pendingNavRef.current = null;
+      navigate(pending.path, pending.hash);
+    }
+    setCurtainPhase('holding');
+    if (curtainTimerRef.current) {
+      window.clearTimeout(curtainTimerRef.current);
+    }
+    curtainTimerRef.current = window.setTimeout(() => {
+      setCurtainPhase('exiting');
+      curtainTimerRef.current = window.setTimeout(() => {
+        setCurtainPhase('idle');
+      }, 480);
+    }, 65);
+  }, [navigate]);
+
+  const handleCurtainExited = useCallback(() => {
+    if (curtainTimerRef.current) {
+      window.clearTimeout(curtainTimerRef.current);
+      curtainTimerRef.current = null;
+    }
+    setCurtainPhase('idle');
   }, []);
 
   useEffect(() => {
@@ -108,90 +178,85 @@ function AppShell() {
   }, [routePath]);
 
   const showStickyJoin = !heroInView && !joinInView;
-
-  if (routePath === SITE_CONFIG.routes.register) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <CursorTheme />
-        <RegisterPage onNavigateHome={() => navigate(SITE_CONFIG.routes.home)} />
-      </MotionConfig>
-    );
-  }
-
-  if (routePath === SITE_CONFIG.routes.leaderDashboard) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <CursorTheme />
-        <LeaderDashboardPage onNavigateHome={() => navigate(SITE_CONFIG.routes.home)} />
-      </MotionConfig>
-    );
-  }
-
   const directEventId = extractEventIdFromLocation(routePath, routeSearch);
-  if (directEventId) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <CursorTheme />
-        <EventRegisterPage
-          eventId={directEventId}
-          onNavigateHome={() => navigate(SITE_CONFIG.routes.home)}
+
+  let pageContent;
+  if (routePath === SITE_CONFIG.routes.register) {
+    pageContent = (
+      <RegisterPage onNavigateHome={() => navigateWithCurtain(SITE_CONFIG.routes.home)} />
+    );
+  } else if (routePath === SITE_CONFIG.routes.leaderDashboard) {
+    pageContent = <LeaderDashboardPage onNavigateHome={() => navigate(SITE_CONFIG.routes.home)} />;
+  } else if (directEventId) {
+    pageContent = (
+      <EventRegisterPage
+        eventId={directEventId}
+        onNavigateHome={() => navigate(SITE_CONFIG.routes.home)}
+      />
+    );
+  } else {
+    pageContent = (
+      <>
+        {/* Accessible Skip Link */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[70] focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-xl focus:bg-accent focus:px-5 focus:py-2.5 focus:text-sm focus:font-bold focus:text-navy focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-navy"
+        >
+          {t('meta.skipToContent')}
+        </a>
+
+        {/* 1. Sticky Navbar */}
+        <Navbar onNavigateRegister={() => navigateWithCurtain(SITE_CONFIG.routes.register)} />
+
+        <main id="main-content">
+          {/* 2. Hero */}
+          <Hero
+            sectionRef={heroRef}
+            onNavigateRegister={() => navigateWithCurtain(SITE_CONFIG.routes.register)}
+          />
+
+          {/* 3. About us — من نحن */}
+          <About />
+
+          {/* 4. Our goals — أهدافنا */}
+          <Goals />
+
+          {/* 5. Our activities — أنشطتنا */}
+          <Activities />
+
+          {/* 6. Upcoming events — الفعاليات القادمة */}
+          <UpcomingEvents />
+
+          {/* 7. FAQ — الأسئلة الشائعة */}
+          <Faq />
+
+          {/* 8. Join us — انضم إلينا */}
+          <JoinUs
+            sectionRef={joinRef}
+            onNavigateRegister={() => navigateWithCurtain(SITE_CONFIG.routes.register)}
+          />
+        </main>
+
+        {/* 9. Footer */}
+        <Footer />
+
+        {/* 10. Desktop-only Sticky "Join us" pill */}
+        <StickyJoinButton
+          visible={showStickyJoin}
+          onNavigateRegister={() => navigateWithCurtain(SITE_CONFIG.routes.register)}
         />
-      </MotionConfig>
+      </>
     );
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Accessible Skip Link */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[70] focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-xl focus:bg-accent focus:px-5 focus:py-2.5 focus:text-sm focus:font-bold focus:text-navy focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-navy"
-      >
-        {t('meta.skipToContent')}
-      </a>
-
-      {/* Interactive Desktop Cursor Theme */}
       <CursorTheme />
-
-      {/* 1. Sticky Navbar */}
-      <Navbar onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)} />
-
-      <main id="main-content">
-        {/* 2. Hero */}
-        <Hero
-          sectionRef={heroRef}
-          onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)}
-        />
-
-        {/* 3. About us — من نحن */}
-        <About />
-
-        {/* 4. Our goals — أهدافنا */}
-        <Goals />
-
-        {/* 5. Our activities — أنشطتنا */}
-        <Activities />
-
-        {/* 6. Upcoming events — الفعاليات القادمة */}
-        <UpcomingEvents />
-
-        {/* 7. FAQ — الأسئلة الشائعة */}
-        <Faq />
-
-        {/* 8. Join us — انضم إلينا */}
-        <JoinUs
-          sectionRef={joinRef}
-          onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)}
-        />
-      </main>
-
-      {/* 9. Footer */}
-      <Footer />
-
-      {/* 10. Desktop-only Sticky "Join us" pill */}
-      <StickyJoinButton
-        visible={showStickyJoin}
-        onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)}
+      {pageContent}
+      <RouteTransitionCurtain
+        phase={curtainPhase}
+        onEntered={handleCurtainEntered}
+        onExited={handleCurtainExited}
       />
     </MotionConfig>
   );
