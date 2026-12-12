@@ -1,28 +1,30 @@
 /**
- * Economics & Knowledge Club (EKC) — Google Sheets Backend (Registrations + Upcoming Events)
+ * Economics & Knowledge Club (EKC) — Google Sheets Backend
+ * Manages:
+ *  1. Club Membership Registrations (first tab / TARGET_SHEET_NAME)
+ *  2. Upcoming Events ("Events" tab — auto-created & seeded with the 8 initial events)
+ *  3. Per-Event Inscriptions ("EventRegistrations" tab — auto-created on first use)
  *
  * Setup / Update steps:
- * 1. Open your Google Sheet (the Sheet linked to your club form).
- * 2. Click Extensions -> Apps Script.
- * 3. Paste this entire file into Code.gs (replacing any previous code).
- * 4. Change LEADER_PASSCODE below to your own private secret passcode for the club leader.
- * 5. (Optional) Select `setupEventsSheet` in the top dropdown and click Run to immediately
- *    create & populate the "Events" tab with the 8 existing club events (it also auto-creates
- *    automatically on the first website request).
- * 6. Click Deploy -> Manage deployments -> Edit (pencil icon) -> Version: "New version" -> Deploy:
+ * 1. Open your club's Google Sheet -> Extensions -> Apps Script.
+ * 2. Paste this entire file into Code.gs (replacing previous code).
+ * 3. Change LEADER_PASSCODE below to your own private secret passcode.
+ * 4. (Optional) Run `setupEventSheets` once in Apps Script to create & seed the "Events"
+ *    and "EventRegistrations" tabs right away (they also auto-create on first request).
+ * 5. Click Deploy -> Manage deployments -> Edit (pencil) -> Version: "New version" -> Deploy:
  *      - Execute as: Me
  *      - Who has access: Anyone
- * 7. Authorize the script if prompted. Keep the same /exec URL in src/config.ts.
  */
 
 // IMPORTANT: Keep your real secret passcode ONLY inside Google Apps Script, never in public GitHub code.
 const LEADER_PASSCODE = 'EKC-MASCARA-2026';
 
-// Optional: set a specific registration tab name, or leave empty ('') to use the first tab.
+// Optional: set a specific membership registration tab name, or leave '' to use the first tab.
 const TARGET_SHEET_NAME = '';
 
-// Dedicated sheet tab for Upcoming Events (created & seeded automatically on first access).
+// Dedicated sheet tabs for Events & Event Registrations (created automatically on first access).
 const EVENTS_SHEET_NAME = 'Events';
+const EVENT_REGISTRATIONS_SHEET_NAME = 'EventRegistrations';
 
 const DEFAULT_STATUS = 'Awaiting Approval';
 const VALID_STATUSES = ['Awaiting Approval', 'Accepted', 'Refused'];
@@ -37,7 +39,13 @@ const VALID_EVENT_ICONS = [
   'presentation',
 ];
 
-// Canonical column headers matching the club's Google Form structure + Status tracking
+const DEFAULT_LOCATION = {
+  ar: 'كلية العلوم الاقتصادية والتجارية وعلوم التسيير – جامعة معسكر',
+  fr: 'Faculté des Sciences Économiques, Université de Mascara',
+  en: 'Faculty of Economic Sciences, University of Mascara',
+};
+
+// Canonical column headers matching the club's membership form + Status tracking
 const FORM_HEADERS = [
   'Timestamp',
   'Status',
@@ -66,6 +74,12 @@ const EVENTS_HEADERS = [
   'Featured',
   'Access Type',
   'Keep Title Untranslated',
+  'Event Status',
+  'Event Date',
+  'Max Places',
+  'Location (AR)',
+  'Location (FR)',
+  'Location (EN)',
   'Date (AR)',
   'Date (FR)',
   'Date (EN)',
@@ -78,6 +92,21 @@ const EVENTS_HEADERS = [
   'Updated At',
 ];
 
+// Canonical column headers for per-event inscriptions
+const EVENT_REG_HEADERS = [
+  'Timestamp',
+  'Event ID',
+  'Event Title',
+  'Status',
+  'Full Name',
+  'Email',
+  'Phone Number',
+  'Faculty + Speciality',
+  'University Year Level',
+  'Notes',
+  'Submission Language',
+];
+
 // Seed rows matching the 8 initial club events in src/data/events.ts
 const DEFAULT_EVENTS_SEED = [
   {
@@ -85,6 +114,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'briefcase',
     featured: true,
     accessType: 'open',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: null,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: false,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -103,6 +136,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'rocket',
     featured: true,
     accessType: 'open',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: null,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: true,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -121,6 +158,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'film',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: 30,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: false,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -139,6 +180,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'camera',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: 30,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: false,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -157,6 +202,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'laptop',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: 35,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: false,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -175,6 +224,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'megaphone',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: 35,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: false,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -193,6 +246,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'building',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: 25,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: false,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -211,6 +268,10 @@ const DEFAULT_EVENTS_SEED = [
     icon: 'presentation',
     featured: false,
     accessType: 'open',
+    status: 'upcoming',
+    eventDate: '',
+    maxPlaces: null,
+    location: DEFAULT_LOCATION,
     keepTitleUntranslated: false,
     date: { ar: 'قريبًا', fr: 'Bientôt', en: 'Coming soon' },
     title: {
@@ -259,7 +320,77 @@ function normalizeAccessType_(raw) {
   return val === 'open' ? 'open' : 'registration';
 }
 
-function eventToRow_(ev, orderNum) {
+function normalizeEventStatus_(raw) {
+  var val = String(raw || '').trim().toLowerCase();
+  if (
+    val === 'open_for_registration' ||
+    val === 'open for registration' ||
+    val === 'open for inscription' ||
+    val === 'open'
+  ) {
+    return 'open_for_registration';
+  }
+  if (val === 'finished' || val === 'done' || val === 'completed' || val === 'past') {
+    return 'finished';
+  }
+  return 'upcoming';
+}
+
+function normalizeIsoDate_(raw) {
+  if (!raw) return '';
+  if (raw instanceof Date) {
+    return Utilities.formatDate(raw, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  var str = String(raw).trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(str) ? str : '';
+}
+
+function normalizeMaxPlaces_(raw, accessType) {
+  if (accessType !== 'registration') return '';
+  if (raw === '' || raw === null || raw === undefined) return '';
+  var parsed = parseInt(String(raw), 10);
+  return !isNaN(parsed) && parsed > 0 ? parsed : '';
+}
+
+function styleSheetHeader_(sheet, colCount) {
+  sheet.setFrozenRows(1);
+  var headerRange = sheet.getRange(1, 1, 1, colCount);
+  headerRange.setBackground('#0C3165');
+  headerRange.setFontColor('#FFFFFF');
+  headerRange.setFontWeight('bold');
+}
+
+function ensureEventsColumns_(sheet) {
+  var lastCol = sheet.getLastColumn();
+  if (lastCol === 0) {
+    sheet.getRange(1, 1, 1, EVENTS_HEADERS.length).setValues([EVENTS_HEADERS]);
+    styleSheetHeader_(sheet, EVENTS_HEADERS.length);
+    return EVENTS_HEADERS.slice();
+  }
+
+  var existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+    return String(h || '').trim();
+  });
+
+  var normalizedExisting = existing.map(normalizeHeaderKey_);
+  var appended = false;
+  for (var i = 0; i < EVENTS_HEADERS.length; i++) {
+    var colName = EVENTS_HEADERS[i];
+    if (normalizedExisting.indexOf(normalizeHeaderKey_(colName)) === -1) {
+      var nextCol = existing.length + 1;
+      sheet.getRange(1, nextCol).setValue(colName);
+      existing.push(colName);
+      normalizedExisting.push(normalizeHeaderKey_(colName));
+      appended = true;
+    }
+  }
+  if (appended) {
+    styleSheetHeader_(sheet, existing.length);
+  }
+  return existing;
+}
+
+function eventToHeaderMap_(ev, orderNum) {
   var titleAr = String((ev.title && ev.title.ar) || '').trim();
   var keepUntranslated = Boolean(ev.keepTitleUntranslated);
   var titleFr = keepUntranslated
@@ -273,34 +404,47 @@ function eventToRow_(ev, orderNum) {
   var descFr = String((ev.description && ev.description.fr) || '').trim() || descAr;
   var descEn = String((ev.description && ev.description.en) || '').trim() || descAr;
 
-  var dateAr = String((ev.date && ev.date.ar) || '').trim() || 'قريبًا';
-  var dateFr = String((ev.date && ev.date.fr) || '').trim() || 'Bientôt';
-  var dateEn = String((ev.date && ev.date.en) || '').trim() || 'Coming soon';
+  var locAr = String((ev.location && ev.location.ar) || '').trim() || DEFAULT_LOCATION.ar;
+  var locFr = String((ev.location && ev.location.fr) || '').trim() || DEFAULT_LOCATION.fr;
+  var locEn = String((ev.location && ev.location.en) || '').trim() || DEFAULT_LOCATION.en;
 
-  return [
-    String(ev.id || 'evt-' + Date.now()).trim(),
-    orderNum,
-    normalizeEventIcon_(ev.icon),
-    Boolean(ev.featured),
-    normalizeAccessType_(ev.accessType),
-    keepUntranslated,
-    dateAr,
-    dateFr,
-    dateEn,
-    titleAr,
-    titleFr,
-    titleEn,
-    descAr,
-    descFr,
-    descEn,
-    new Date().toISOString(),
-  ];
+  var eventDate = normalizeIsoDate_(ev.eventDate);
+  var accessType = normalizeAccessType_(ev.accessType);
+  var status = normalizeEventStatus_(ev.status);
+
+  var map = {};
+  map['id'] = String(ev.id || 'evt-' + Date.now()).trim();
+  map['order'] = orderNum;
+  map['icon'] = normalizeEventIcon_(ev.icon);
+  map['featured'] = Boolean(ev.featured);
+  map['access type'] = accessType;
+  map['keep title untranslated'] = keepUntranslated;
+  map['event status'] = status;
+  map['event date'] = eventDate;
+  map['max places'] = normalizeMaxPlaces_(ev.maxPlaces, accessType);
+  map['location (ar)'] = locAr;
+  map['location (fr)'] = locFr;
+  map['location (en)'] = locEn;
+  map['date (ar)'] = String((ev.date && ev.date.ar) || '').trim() || 'قريبًا';
+  map['date (fr)'] = String((ev.date && ev.date.fr) || '').trim() || 'Bientôt';
+  map['date (en)'] = String((ev.date && ev.date.en) || '').trim() || 'Coming soon';
+  map['title (ar)'] = titleAr;
+  map['title (fr)'] = titleFr;
+  map['title (en)'] = titleEn;
+  map['description (ar)'] = descAr;
+  map['description (fr)'] = descFr;
+  map['description (en)'] = descEn;
+  map['updated at'] = new Date().toISOString();
+  return map;
 }
 
-/**
- * Ensures the "Events" tab exists, has styled headers, and is seeded with the 8 initial club events
- * if empty. Safe to run directly from the Apps Script editor (`setupEventsSheet`).
- */
+function buildRowFromMap_(headers, valueMap) {
+  return headers.map(function (h) {
+    var k = normalizeHeaderKey_(h);
+    return k in valueMap ? valueMap[k] : '';
+  });
+}
+
 function ensureEventsSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(EVENTS_SHEET_NAME);
@@ -311,39 +455,94 @@ function ensureEventsSheet_() {
     created = true;
   }
 
+  var headers;
   if (created || sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, EVENTS_HEADERS.length).setValues([EVENTS_HEADERS]);
-    sheet.setFrozenRows(1);
-    var headerRange = sheet.getRange(1, 1, 1, EVENTS_HEADERS.length);
-    headerRange.setBackground('#0C3165');
-    headerRange.setFontColor('#FFFFFF');
-    headerRange.setFontWeight('bold');
+    styleSheetHeader_(sheet, EVENTS_HEADERS.length);
+    headers = EVENTS_HEADERS.slice();
+  } else {
+    headers = ensureEventsColumns_(sheet);
   }
 
   if (sheet.getLastRow() <= 1) {
     var seedRows = DEFAULT_EVENTS_SEED.map(function (ev, idx) {
-      return eventToRow_(ev, idx + 1);
+      return buildRowFromMap_(headers, eventToHeaderMap_(ev, idx + 1));
     });
-    sheet.getRange(2, 1, seedRows.length, EVENTS_HEADERS.length).setValues(seedRows);
+    sheet.getRange(2, 1, seedRows.length, headers.length).setValues(seedRows);
   }
 
+  return { sheet: sheet, headers: headers };
+}
+
+function ensureEventRegistrationsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(EVENT_REGISTRATIONS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(EVENT_REGISTRATIONS_SHEET_NAME);
+  }
+  if (sheet.getLastRow() === 0 || sheet.getLastColumn() === 0) {
+    sheet.getRange(1, 1, 1, EVENT_REG_HEADERS.length).setValues([EVENT_REG_HEADERS]);
+    styleSheetHeader_(sheet, EVENT_REG_HEADERS.length);
+  }
   return sheet;
 }
 
 /**
- * Convenience entry point: run manually inside Apps Script to immediately create & seed the Events tab.
+ * Convenience entry point: run manually in Apps Script to immediately initialize both tabs.
  */
+function setupEventSheets() {
+  var eventsInfo = ensureEventsSheet_();
+  var regSheet = ensureEventRegistrationsSheet_();
+  return (
+    'Ready — Events: ' +
+    Math.max(0, eventsInfo.sheet.getLastRow() - 1) +
+    ', EventRegistrations: ' +
+    Math.max(0, regSheet.getLastRow() - 1)
+  );
+}
+
+// Backwards-compatible alias
 function setupEventsSheet() {
-  var sheet = ensureEventsSheet_();
-  return 'Events tab ready with ' + Math.max(0, sheet.getLastRow() - 1) + ' events.';
+  return setupEventSheets();
+}
+
+function getEventRegistrationCountsMap_() {
+  var counts = {};
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(EVENT_REGISTRATIONS_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() <= 1) return counts;
+
+  var lastRow = sheet.getLastRow();
+  var lastCol = Math.max(sheet.getLastColumn(), EVENT_REG_HEADERS.length);
+  var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  var headers = values[0].map(normalizeHeaderKey_);
+  var eventIdIdx = headers.indexOf('event id');
+  var statusIdx = headers.indexOf('status');
+  if (eventIdIdx === -1) return counts;
+
+  for (var r = 1; r < values.length; r++) {
+    var evId = String(values[r][eventIdIdx] || '').trim();
+    if (!evId) continue;
+    if (!counts[evId]) {
+      counts[evId] = { total: 0, accepted: 0 };
+    }
+    counts[evId].total += 1;
+    var st = normalizeStatus_(statusIdx !== -1 ? values[r][statusIdx] : '');
+    if (st === 'Accepted') {
+      counts[evId].accepted += 1;
+    }
+  }
+  return counts;
 }
 
 function readEventsList_() {
-  var sheet = ensureEventsSheet_();
+  var info = ensureEventsSheet_();
+  var sheet = info.sheet;
   var lastRow = sheet.getLastRow();
-  var lastCol = Math.max(sheet.getLastColumn(), EVENTS_HEADERS.length);
+  var lastCol = Math.max(sheet.getLastColumn(), info.headers.length);
   if (lastRow <= 1) return [];
 
+  var countsByEvent = getEventRegistrationCountsMap_();
   var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
   var headers = values[0].map(normalizeHeaderKey_);
 
@@ -376,7 +575,18 @@ function readEventsList_() {
     var descFr = String(cell(row, 'description (fr)') || '').trim() || descAr;
     var descEn = String(cell(row, 'description (en)') || '').trim() || descAr;
 
+    var locAr = String(cell(row, 'location (ar)') || '').trim() || DEFAULT_LOCATION.ar;
+    var locFr = String(cell(row, 'location (fr)') || '').trim() || DEFAULT_LOCATION.fr;
+    var locEn = String(cell(row, 'location (en)') || '').trim() || DEFAULT_LOCATION.en;
+
+    var accessType = normalizeAccessType_(cell(row, 'access type'));
+    var rawMax = cell(row, 'max places');
+    var parsedMax = parseInt(String(rawMax || ''), 10);
+    var maxPlaces =
+      accessType === 'registration' && !isNaN(parsedMax) && parsedMax > 0 ? parsedMax : null;
+
     var orderNum = parseInt(String(cell(row, 'order') || r), 10);
+    var regCounts = countsByEvent[id] || { total: 0, accepted: 0 };
 
     items.push({
       order: isNaN(orderNum) ? r : orderNum,
@@ -384,7 +594,17 @@ function readEventsList_() {
         id: id,
         icon: normalizeEventIcon_(cell(row, 'icon')),
         featured: toBoolean_(cell(row, 'featured')),
-        accessType: normalizeAccessType_(cell(row, 'access type')),
+        accessType: accessType,
+        status: normalizeEventStatus_(cell(row, 'event status')),
+        eventDate: normalizeIsoDate_(cell(row, 'event date')),
+        maxPlaces: maxPlaces,
+        registeredCount: regCounts.total,
+        acceptedCount: regCounts.accepted,
+        location: {
+          ar: locAr,
+          fr: locFr,
+          en: locEn,
+        },
         keepTitleUntranslated: keepUntranslated,
         date: {
           ar: String(cell(row, 'date (ar)') || '').trim() || 'قريبًا',
@@ -415,7 +635,10 @@ function readEventsList_() {
 }
 
 function saveEventRecord_(rawEvent) {
-  var sheet = ensureEventsSheet_();
+  var info = ensureEventsSheet_();
+  var sheet = info.sheet;
+  var headers = info.headers;
+
   var titleAr = String((rawEvent && rawEvent.title && rawEvent.title.ar) || '').trim();
   if (!titleAr) {
     throw new Error('MISSING_ARABIC_TITLE');
@@ -447,16 +670,20 @@ function saveEventRecord_(rawEvent) {
     icon: rawEvent.icon,
     featured: Boolean(rawEvent.featured),
     accessType: rawEvent.accessType,
+    status: rawEvent.status,
+    eventDate: rawEvent.eventDate,
+    maxPlaces: rawEvent.maxPlaces,
+    location: rawEvent.location || {},
     keepTitleUntranslated: Boolean(rawEvent.keepTitleUntranslated),
     date: rawEvent.date || {},
     title: rawEvent.title || {},
     description: rawEvent.description || {},
   };
 
-  var rowValues = eventToRow_(eventPayload, existingOrder);
+  var rowValues = buildRowFromMap_(headers, eventToHeaderMap_(eventPayload, existingOrder));
 
   if (existingRowIndex !== -1) {
-    sheet.getRange(existingRowIndex, 1, 1, EVENTS_HEADERS.length).setValues([rowValues]);
+    sheet.getRange(existingRowIndex, 1, 1, headers.length).setValues([rowValues]);
   } else {
     sheet.appendRow(rowValues);
   }
@@ -470,7 +697,8 @@ function deleteEventRecord_(eventId) {
     throw new Error('MISSING_EVENT_ID');
   }
 
-  var sheet = ensureEventsSheet_();
+  var info = ensureEventsSheet_();
+  var sheet = info.sheet;
   var lastRow = sheet.getLastRow();
   if (lastRow <= 1) {
     throw new Error('EVENT_NOT_FOUND');
@@ -491,7 +719,6 @@ function deleteEventRecord_(eventId) {
 
   sheet.deleteRow(targetRow);
 
-  // Re-sequence Order column cleanly
   var nextLastRow = sheet.getLastRow();
   if (nextLastRow > 1) {
     var orderValues = [];
@@ -502,6 +729,155 @@ function deleteEventRecord_(eventId) {
   }
 
   return readEventsList_();
+}
+
+function readEventRegistrations_(filterEventId) {
+  var sheet = ensureEventRegistrationsSheet_();
+  var lastRow = sheet.getLastRow();
+  var lastCol = Math.max(sheet.getLastColumn(), EVENT_REG_HEADERS.length);
+  if (lastRow <= 1) return [];
+
+  var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  var headers = values[0].map(normalizeHeaderKey_);
+
+  function cell(row, headerName) {
+    var idx = headers.indexOf(headerName);
+    return idx !== -1 ? row[idx] : '';
+  }
+
+  var targetEventId = String(filterEventId || '').trim();
+  var records = [];
+
+  for (var r = 1; r < values.length; r++) {
+    var row = values[r];
+    var isEmpty = row.every(function (v) {
+      return v === '' || v === null || v === undefined;
+    });
+    if (isEmpty) continue;
+
+    var evId = String(cell(row, 'event id') || '').trim();
+    if (targetEventId && evId !== targetEventId) continue;
+
+    var rawTs = cell(row, 'timestamp');
+    var tsIso = rawTs instanceof Date ? rawTs.toISOString() : String(rawTs || '');
+
+    records.push({
+      id: 'evreg-' + (r + 1),
+      rowNumber: r + 1,
+      timestamp: tsIso,
+      eventId: evId,
+      eventTitle: String(cell(row, 'event title') || ''),
+      status: normalizeStatus_(cell(row, 'status')),
+      fullName: String(cell(row, 'full name') || ''),
+      email: String(cell(row, 'email') || ''),
+      phoneNumber: String(cell(row, 'phone number') || ''),
+      facultySpeciality: String(cell(row, 'faculty + speciality') || ''),
+      yearLevel: String(cell(row, 'university year level') || ''),
+      notes: String(cell(row, 'notes') || ''),
+      language: String(cell(row, 'submission language') || ''),
+    });
+  }
+
+  records.reverse();
+  return records;
+}
+
+function appendEventRegistration_(body) {
+  var eventId = String(body.eventId || '').trim();
+  var fullName = String(body.fullName || '').trim();
+  var email = String(body.email || '').trim();
+  if (!eventId || !fullName || !email) {
+    throw new Error('MISSING_REQUIRED_FIELDS');
+  }
+
+  var events = readEventsList_();
+  var matchedEvent = null;
+  for (var i = 0; i < events.length; i++) {
+    if (events[i].id === eventId) {
+      matchedEvent = events[i];
+      break;
+    }
+  }
+  if (matchedEvent && matchedEvent.status !== 'open_for_registration') {
+    throw new Error('EVENT_NOT_OPEN');
+  }
+  if (
+    matchedEvent &&
+    matchedEvent.accessType === 'registration' &&
+    matchedEvent.maxPlaces &&
+    matchedEvent.acceptedCount >= matchedEvent.maxPlaces
+  ) {
+    throw new Error('EVENT_FULL');
+  }
+
+  var sheet = ensureEventRegistrationsSheet_();
+  var yearLevelValue =
+    body.yearLevel === 'Other' && body.yearLevelOther
+      ? 'Other: ' + String(body.yearLevelOther).trim()
+      : String(body.yearLevel || '').trim();
+
+  var resolvedTitle =
+    String(body.eventTitle || '').trim() ||
+    (matchedEvent ? matchedEvent.title.ar : eventId);
+
+  sheet.appendRow([
+    new Date(),
+    eventId,
+    resolvedTitle,
+    DEFAULT_STATUS,
+    fullName,
+    email,
+    String(body.phoneNumber || '').trim(),
+    String(body.facultySpeciality || '').trim(),
+    yearLevelValue,
+    String(body.notes || '').trim(),
+    String(body.language || 'ar').trim(),
+  ]);
+
+  return readEventsList_();
+}
+
+function updateEventRegistrationStatus_(rowNum, nextStatus, expectedEmail) {
+  var status = normalizeStatus_(nextStatus);
+  if (VALID_STATUSES.indexOf(status) === -1) {
+    throw new Error('INVALID_STATUS');
+  }
+
+  var sheet = ensureEventRegistrationsSheet_();
+  var lastRow = sheet.getLastRow();
+  if (!rowNum || rowNum < 2 || rowNum > lastRow) {
+    throw new Error('ROW_NOT_FOUND');
+  }
+
+  var headers = sheet
+    .getRange(1, 1, 1, Math.max(sheet.getLastColumn(), EVENT_REG_HEADERS.length))
+    .getValues()[0]
+    .map(normalizeHeaderKey_);
+  var statusCol = headers.indexOf('status') + 1;
+  var emailCol = headers.indexOf('email') + 1;
+  if (statusCol <= 0) {
+    throw new Error('STATUS_COLUMN_MISSING');
+  }
+
+  if (expectedEmail && emailCol > 0) {
+    var cellEmail = String(sheet.getRange(rowNum, emailCol).getValue() || '')
+      .trim()
+      .toLowerCase();
+    if (cellEmail !== String(expectedEmail).trim().toLowerCase()) {
+      throw new Error('ROW_MISMATCH');
+    }
+  }
+
+  sheet.getRange(rowNum, statusCol).setValue(status);
+
+  // Future feature (intentionally disabled for now):
+  // When status === 'Accepted', send an automated acceptance email via MailApp.sendEmail(...).
+
+  return {
+    rowNumber: rowNum,
+    status: status,
+    events: readEventsList_(),
+  };
 }
 
 function ensureHeaders_(sheet) {
@@ -522,7 +898,6 @@ function ensureHeaders_(sheet) {
     return String(h || '').trim();
   });
 
-  // Automatically append Status column if migrating an existing Google Form sheet
   var hasStatus = existing.some(function (h) {
     return normalizeHeaderKey_(h) === 'status';
   });
@@ -564,7 +939,11 @@ function jsonResponse_(payload) {
 }
 
 /**
- * Handles registration form submissions AND authenticated Leader Dashboard Event writes.
+ * Handles:
+ *  - Public Event Inscription submissions (`action: 'submitEventRegistration'`)
+ *  - Authenticated Admin Event writes (`saveEvent`, `deleteEvent`, `seedEvents`)
+ *  - Authenticated Admin Event Registration status updates (`updateEventRegistrationStatus`)
+ *  - Public Club Membership Form submissions (default)
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -575,16 +954,29 @@ function doPost(e) {
     const body = JSON.parse(raw);
     const action = String(body.action || '').trim();
 
-    // Authenticated Admin Events actions
-    if (action === 'saveEvent' || action === 'deleteEvent' || action === 'seedEvents') {
+    // Public per-event registration submission
+    if (action === 'submitEventRegistration') {
+      var refreshedEvents = appendEventRegistration_(body);
+      return jsonResponse_({
+        ok: true,
+        events: refreshedEvents,
+      });
+    }
+
+    // Authenticated Admin actions
+    if (
+      action === 'saveEvent' ||
+      action === 'deleteEvent' ||
+      action === 'seedEvents' ||
+      action === 'updateEventRegistrationStatus'
+    ) {
       const providedKey = String(body.key || '').trim();
       if (!providedKey || providedKey !== LEADER_PASSCODE) {
         return jsonResponse_({ ok: false, error: 'UNAUTHORIZED' });
       }
 
       if (action === 'seedEvents') {
-        var seededEvents = readEventsList_();
-        return jsonResponse_({ ok: true, events: seededEvents });
+        return jsonResponse_({ ok: true, events: readEventsList_() });
       }
 
       if (action === 'saveEvent') {
@@ -595,6 +987,17 @@ function doPost(e) {
       if (action === 'deleteEvent') {
         var remainingEvents = deleteEventRecord_(body.eventId);
         return jsonResponse_({ ok: true, deletedId: body.eventId, events: remainingEvents });
+      }
+
+      if (action === 'updateEventRegistrationStatus') {
+        var rowNum = parseInt(String(body.rowNumber || '0'), 10);
+        var updated = updateEventRegistrationStatus_(rowNum, body.status, body.email);
+        return jsonResponse_({
+          ok: true,
+          rowNumber: updated.rowNumber,
+          status: updated.status,
+          events: updated.events,
+        });
       }
     }
 
@@ -666,12 +1069,12 @@ function doPost(e) {
 }
 
 /**
- * Handles public Events reads (?action=getEvents) AND Leader Dashboard requests (?key=LEADER_PASSCODE).
+ * Handles public Events reads (?action=getEvents) AND authenticated Leader Dashboard requests.
  */
 function doGet(e) {
   const params = (e && e.parameter) || {};
 
-  // Public read-only Upcoming Events endpoint (no passcode needed so the landing page loads live events)
+  // Public read-only Upcoming Events endpoint
   if (params.action === 'getEvents') {
     try {
       var events = readEventsList_();
@@ -697,7 +1100,47 @@ function doGet(e) {
     });
   }
 
-  // Update applicant Status cell directly in the Sheet
+  // Authenticated read of Event Registrations (all or filtered by ?eventId=...)
+  if (params.action === 'getEventRegistrations') {
+    try {
+      var regs = readEventRegistrations_(params.eventId || '');
+      return jsonResponse_({
+        ok: true,
+        total: regs.length,
+        registrations: regs,
+      });
+    } catch (err) {
+      return jsonResponse_({
+        ok: false,
+        error: String(err && err.message ? err.message : err),
+      });
+    }
+  }
+
+  // Authenticated GET fallback for updating an event registration status
+  if (params.action === 'updateEventRegistrationStatus') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var regRowNum = parseInt(String(params.rowNumber || '0'), 10);
+      var regUpdated = updateEventRegistrationStatus_(regRowNum, params.status, params.email);
+      return jsonResponse_({
+        ok: true,
+        rowNumber: regUpdated.rowNumber,
+        status: regUpdated.status,
+        events: regUpdated.events,
+      });
+    } catch (err) {
+      return jsonResponse_({
+        ok: false,
+        error: String(err && err.message ? err.message : err),
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  // Update membership applicant Status cell directly in the Sheet
   if (params.action === 'updateStatus') {
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
@@ -719,7 +1162,6 @@ function doGet(e) {
       const headers = statusInfo.headers.map(normalizeHeaderKey_);
       const rowValues = sheet.getRange(rowNum, 1, 1, headers.length).getValues()[0];
 
-      // Optional email guard ensures row identity matches if rows were edited externally
       const expectedEmail = String(params.email || '')
         .trim()
         .toLowerCase();
@@ -852,7 +1294,6 @@ function doGet(e) {
       });
     }
 
-    // Newest submissions first, with Awaiting Approval ordered ahead of Accepted / Refused
     submissions.reverse();
 
     return jsonResponse_({

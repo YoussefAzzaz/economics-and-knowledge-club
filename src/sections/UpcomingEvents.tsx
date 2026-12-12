@@ -15,6 +15,8 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpLeft,
+  ArrowUpRight,
   BriefcaseBusiness,
   Building2,
   Camera,
@@ -27,11 +29,13 @@ import {
   Rocket,
 } from 'lucide-react';
 import {
+  formatEventDateLabel,
   type ClubEvent,
   type EventIconKey,
   type SupportedLanguage,
 } from '../data/events';
-import { fetchEventsFromSheet, getCachedEvents } from '../services/eventsApi';
+import { fetchEventsFromSheet, getCachedEvents, type EventsSyncMode } from '../services/eventsApi';
+import { EventDetailModal } from '../components/EventDetailModal';
 import { Reveal } from '../components/Reveal';
 
 const EVENT_ICON_MAP: Record<EventIconKey, typeof BriefcaseBusiness> = {
@@ -192,6 +196,9 @@ function SpinRingEventCard({
 
   const accessLabel =
     event.accessType === 'open' ? t('events.badges.open') : t('events.badges.registration');
+  const dateLabel = formatEventDateLabel(event, lang);
+  const isOpenForRegistration = event.status === 'open_for_registration';
+  const ActionArrow = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
 
   return (
     <motion.article
@@ -208,10 +215,10 @@ function SpinRingEventCard({
         backfaceVisibility: 'hidden',
         pointerEvents: isVisibleSide ? 'auto' : 'none',
       }}
-      className={`group absolute left-0 top-0 overflow-hidden rounded-[22px] border text-navy backdrop-blur-xl transition-[border-color,box-shadow] duration-300 sm:rounded-[26px] ${
+      className={`group absolute left-0 top-0 cursor-pointer overflow-hidden rounded-[22px] border text-navy backdrop-blur-xl transition-[border-color,box-shadow] duration-300 sm:rounded-[26px] ${
         isFront
-          ? 'cursor-default border-white/90 shadow-[0_24px_56px_rgba(12,49,101,0.22)] ring-1 ring-white/50'
-          : 'cursor-pointer border-white/50 shadow-[0_12px_30px_rgba(12,49,101,0.12)] hover:border-white/80'
+          ? 'border-white/90 shadow-[0_24px_56px_rgba(12,49,101,0.22)] ring-1 ring-white/50 hover:border-white hover:shadow-[0_28px_64px_rgba(12,49,101,0.28)]'
+          : 'border-white/50 shadow-[0_12px_30px_rgba(12,49,101,0.12)] hover:border-white/80'
       }`}
     >
       {/* Tactile frosted micro-grain overlay */}
@@ -239,13 +246,17 @@ function SpinRingEventCard({
             </span>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {event.featured ? (
+              {isOpenForRegistration ? (
+                <span className="inline-flex items-center rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-bold text-white sm:px-3 sm:py-1 sm:text-xs">
+                  {t('events.badges.openForRegistration')}
+                </span>
+              ) : event.featured ? (
                 <span className="inline-flex items-center rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-semibold text-white sm:px-3 sm:py-1 sm:text-xs">
                   {t('events.badges.featured')}
                 </span>
               ) : null}
               <span className="inline-flex items-center rounded-full border border-white/70 bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-navy sm:px-3 sm:py-1 sm:text-xs">
-                {event.date[lang]}
+                {dateLabel}
               </span>
             </div>
           </div>
@@ -257,18 +268,18 @@ function SpinRingEventCard({
           >
             {event.title[lang]}
           </h3>
-          <p className="mt-1.5 text-pretty text-[12.5px] leading-relaxed text-navy/90 sm:mt-2 sm:text-[13.5px]">
+          <p className="mt-1.5 line-clamp-4 text-pretty text-[12.5px] leading-relaxed text-navy/90 sm:mt-2 sm:text-[13.5px]">
             {event.description[lang]}
           </p>
         </div>
 
-        {/* Bottom row: frosted divider sheen + Access Badge */}
+        {/* Bottom row: frosted divider sheen + Access Badge + Click Hint */}
         <div className="pt-2.5">
           <div
             aria-hidden="true"
             className="mb-2.5 h-px w-full bg-gradient-to-r from-navy/15 via-navy/5 to-transparent"
           />
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-between gap-2">
             <span
               className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold sm:px-3.5 sm:py-1.5 sm:text-xs ${
                 event.accessType === 'open'
@@ -278,6 +289,17 @@ function SpinRingEventCard({
             >
               {accessLabel}
             </span>
+
+            {isFront ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-navy transition-transform duration-200 group-hover:translate-x-0.5 sm:text-xs">
+                <span>
+                  {isOpenForRegistration
+                    ? t('events.cardAction.register')
+                    : t('events.cardAction.details')}
+                </span>
+                <ActionArrow className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+              </span>
+            ) : null}
           </div>
         </div>
       </div>
@@ -290,6 +312,8 @@ interface EventsSpinRingBodyProps {
   direction: 'rtl' | 'ltr';
   lang: SupportedLanguage;
   prefersReducedMotion: boolean;
+  isModalOpen: boolean;
+  onOpenEvent: (event: ClubEvent) => void;
 }
 
 function EventsSpinRingBody({
@@ -297,6 +321,8 @@ function EventsSpinRingBody({
   direction,
   lang,
   prefersReducedMotion,
+  isModalOpen,
+  onOpenEvent,
 }: EventsSpinRingBodyProps) {
   const { t } = useTranslation();
   const isRtl = direction === 'rtl';
@@ -381,12 +407,14 @@ function EventsSpinRingBody({
   );
 
   useEffect(() => {
-    if (prefersReducedMotion || !stageInView || isPaused || isHovering) return;
+    if (prefersReducedMotion || !stageInView || isPaused || isHovering || isModalOpen || count <= 1) {
+      return;
+    }
     const timer = window.setInterval(() => {
       goToRing(Math.round(ring.get()) + 1);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [prefersReducedMotion, stageInView, isPaused, isHovering, manualInteractionTick, goToRing, ring]);
+  }, [prefersReducedMotion, stageInView, isPaused, isHovering, isModalOpen, count, manualInteractionTick, goToRing, ring]);
 
   useEffect(() => {
     return () => animRef.current?.stop();
@@ -452,6 +480,8 @@ function EventsSpinRingBody({
     if (diff !== 0) {
       setManualInteractionTick((t) => t + 1);
       goToRing(base + diff);
+    } else if (events[idx]) {
+      onOpenEvent(events[idx]);
     }
   };
 
@@ -669,23 +699,34 @@ function EventsSpinRingBody({
 }
 
 export function UpcomingEvents() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const lang = ((i18n.resolvedLanguage as SupportedLanguage) || 'ar') as SupportedLanguage;
   const direction = lang === 'ar' ? 'rtl' : 'ltr';
   const [events, setEvents] = useState<ClubEvent[]>(() => getCachedEvents());
+  const [syncMode, setSyncMode] = useState<EventsSyncMode>('redeploy_required');
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     void fetchEventsFromSheet().then((result) => {
-      if (active && result.events.length > 0) {
-        setEvents(result.events);
+      if (active) {
+        setSyncMode(result.mode);
+        if (result.events.length > 0) {
+          setEvents(result.events);
+        }
       }
     });
     return () => {
       active = false;
     };
   }, []);
+
+  // Finished ("done") events are excluded from the homepage carousel (reserved for future Event Highlights)
+  const visibleEvents = events.filter((ev) => ev.status !== 'finished');
+  const selectedEvent = selectedEventId
+    ? events.find((ev) => ev.id === selectedEventId) ?? null
+    : null;
 
   return (
     <section
@@ -774,14 +815,37 @@ export function UpcomingEvents() {
 
       {/* Main Content Frame */}
       <div className="relative z-10 w-full py-6 sm:py-8">
-        <EventsSpinRingBody
-          key={`${direction}-${events.length}`}
-          events={events}
-          direction={direction}
-          lang={lang}
-          prefersReducedMotion={prefersReducedMotion}
-        />
+        {visibleEvents.length > 0 ? (
+          <EventsSpinRingBody
+            key={`${direction}-${visibleEvents.length}`}
+            events={visibleEvents}
+            direction={direction}
+            lang={lang}
+            prefersReducedMotion={prefersReducedMotion}
+            isModalOpen={Boolean(selectedEvent)}
+            onOpenEvent={(ev) => setSelectedEventId(ev.id)}
+          />
+        ) : (
+          <div className="mx-auto max-w-content px-4 py-12 text-center sm:px-6 lg:px-8">
+            <h2 className="text-2xl font-bold text-navy sm:text-4xl">{t('events.title')}</h2>
+            <p className="mx-auto mt-3 max-w-[52ch] text-base font-medium text-navy/90">
+              {t('events.subtitle')}
+            </p>
+          </div>
+        )}
       </div>
+
+      {/* Event Details & Conditional Inscription Modal */}
+      <EventDetailModal
+        event={selectedEvent}
+        lang={lang}
+        liveBackendReady={syncMode === 'live'}
+        onClose={() => setSelectedEventId(null)}
+        onEventsUpdated={(nextEvents, nextMode) => {
+          setEvents(nextEvents);
+          setSyncMode(nextMode);
+        }}
+      />
 
       {/* Bottom Organic Wave Transition (from Orange into FAQ #E8EEF7) */}
       <svg
