@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Calendar,
   Check,
   CheckCircle2,
+  RefreshCw,
   RotateCcw,
   Send,
 } from 'lucide-react';
@@ -30,6 +32,7 @@ import {
 } from '../data/registrationForm';
 import type { SupportedLanguage } from '../data/events';
 import { submitRegistrationInBackground } from '../services/registrationApi';
+import { useSubmissionToast } from '../components/SubmissionToast';
 
 interface RegisterPageProps {
   onNavigateHome: () => void;
@@ -113,6 +116,7 @@ function parseDateToIso(raw: string): string | null {
 
 export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   const { t, i18n } = useTranslation();
+  const { showToast, updateToast } = useSubmissionToast();
   const prefersReducedMotion = useReducedMotion();
   const lang = ((i18n.resolvedLanguage as SupportedLanguage) || 'ar') as SupportedLanguage;
   const isRtl = lang === 'ar';
@@ -123,7 +127,9 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
   const [selectedSpeciality, setSelectedSpeciality] = useState('');
   const [customFacultySpeciality, setCustomFacultySpeciality] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [submissionState, setSubmissionState] = useState<'idle' | 'pending' | 'success' | 'error'>(
+    'idle'
+  );
 
   const formRef = useRef<HTMLFormElement>(null);
   const nativeDatePickerRef = useRef<HTMLInputElement>(null);
@@ -284,16 +290,26 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
 
     const normalizedDob = parseDateToIso(form.dateOfBirth) || form.dateOfBirth.trim();
 
-    // Fire Google Sheet background submission in parallel without blocking the UI
-    submitRegistrationInBackground({
+    // Non-blocking submit: show in-progress panel + global floating loading-bar toast
+    setSubmissionState('pending');
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+
+    const toastId = showToast('pending', t('registration.toast.pending'));
+
+    void submitRegistrationInBackground({
       ...form,
       dateOfBirth: normalizedDob,
       facultySpeciality: resolvedFacultySpeciality,
       language: lang,
-    });
-
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    })
+      .then(() => {
+        setSubmissionState('success');
+        updateToast(toastId, 'success', t('registration.toast.success'), 6500);
+      })
+      .catch(() => {
+        setSubmissionState('error');
+        updateToast(toastId, 'error', t('registration.toast.error'), 9000);
+      });
   };
 
   const handleClear = () => {
@@ -374,7 +390,7 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
       </header>
 
       <main className="relative z-10 mx-auto -mt-5 max-w-[840px] px-3.5 pb-16 sm:-mt-9 sm:px-6 sm:pb-20">
-        {submitted ? (
+        {submissionState !== 'idle' ? (
           <motion.section
             initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -382,19 +398,65 @@ export function RegisterPage({ onNavigateHome }: RegisterPageProps) {
             aria-live="polite"
             className="rounded-3xl border border-navy/10 bg-white p-7 text-center shadow-[0_18px_50px_rgba(12,49,101,0.12)] sm:p-12"
           >
-            <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/20 text-navy ring-1 ring-accent/40">
-              <CheckCircle2 className="h-9 w-9 text-accent" strokeWidth={2} aria-hidden="true" />
-            </div>
+            {submissionState === 'pending' ? (
+              <>
+                <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-navy text-white shadow-sm">
+                  <RefreshCw className="h-8 w-8 animate-spin" strokeWidth={2} aria-hidden="true" />
+                </div>
 
-            <h2 className="mt-6 text-balance text-2xl font-bold text-navy sm:text-3xl">
-              {t('registration.done.title')}
-            </h2>
+                <h2 className="mt-6 text-balance text-2xl font-bold text-navy sm:text-3xl">
+                  {t('registration.done.inProgressTitle')}
+                </h2>
 
-            <p className="mx-auto mt-3 max-w-[52ch] text-pretty text-base text-body sm:text-lg">
-              {t('registration.done.message')}
-            </p>
+                <p className="mx-auto mt-3 max-w-[52ch] text-pretty text-base text-body sm:text-lg">
+                  {t('registration.done.inProgressMessage')}
+                </p>
 
-            <div className="mt-8">
+                <div className="mx-auto mt-5 h-1.5 max-w-xs overflow-hidden rounded-full bg-navy-tint">
+                  <div className="ekc-progress-indeterminate h-full w-2/5 rounded-full bg-accent" />
+                </div>
+              </>
+            ) : submissionState === 'success' ? (
+              <>
+                <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/20 text-navy ring-1 ring-accent/40">
+                  <CheckCircle2 className="h-9 w-9 text-accent" strokeWidth={2} aria-hidden="true" />
+                </div>
+
+                <h2 className="mt-6 text-balance text-2xl font-bold text-navy sm:text-3xl">
+                  {t('registration.done.title')}
+                </h2>
+
+                <p className="mx-auto mt-3 max-w-[52ch] text-pretty text-base text-body sm:text-lg">
+                  {t('registration.done.message')}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-navy shadow-sm">
+                  <AlertCircle className="h-9 w-9" strokeWidth={2} aria-hidden="true" />
+                </div>
+
+                <h2 className="mt-6 text-balance text-2xl font-bold text-navy sm:text-3xl">
+                  {t('registration.done.failedTitle')}
+                </h2>
+
+                <p className="mx-auto mt-3 max-w-[52ch] text-pretty text-base text-body sm:text-lg">
+                  {t('registration.done.failedMessage')}
+                </p>
+              </>
+            )}
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              {submissionState === 'error' ? (
+                <button
+                  type="button"
+                  onClick={() => setSubmissionState('idle')}
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-navy px-7 py-3.5 text-base font-bold text-white transition-colors hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                >
+                  <span>{t('registration.done.retryBtn')}</span>
+                </button>
+              ) : null}
+
               <button
                 type="button"
                 onClick={onNavigateHome}

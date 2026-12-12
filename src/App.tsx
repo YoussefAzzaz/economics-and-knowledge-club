@@ -21,8 +21,9 @@ import { Footer } from './sections/Footer';
 import { RegisterPage } from './pages/RegisterPage';
 import { LeaderDashboardPage } from './pages/LeaderDashboardPage';
 import { EventRegisterPage } from './pages/EventRegisterPage';
+import { SubmissionToastProvider } from './components/SubmissionToast';
 
-export function App() {
+function AppShell() {
   const { t, i18n } = useTranslation();
   const heroRef = useRef<HTMLElement>(null);
   const joinRef = useRef<HTMLElement>(null);
@@ -193,6 +194,14 @@ export function App() {
         onNavigateRegister={() => navigate(SITE_CONFIG.routes.register)}
       />
     </MotionConfig>
+  );
+}
+
+export function App() {
+  return (
+    <SubmissionToastProvider>
+      <AppShell />
+    </SubmissionToastProvider>
   );
 }
 

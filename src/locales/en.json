@@ -171,7 +171,16 @@
       "requiredError": "Please complete all required fields accurately.",
       "doneTitle": "Event Registration Received!",
       "doneBody": "Thank you for registering for “{{title}}”. Your request has been recorded, and you will be notified once accepted.",
-      "doneClose": "Back to Events"
+      "doneClose": "Back to Events",
+      "inProgressTitle": "Registration in Progress…",
+      "inProgressBody": "Your details for “{{title}}” are being submitted now. Feel free to return to the website — a notification will confirm once it finishes.",
+      "failedTitle": "Registration Failed",
+      "retryBtn": "Try Again",
+      "toast": {
+        "pending": "Processing your registration for “{{title}}”…",
+        "success": "You are registered for “{{title}}”! You will be notified once your spot is confirmed.",
+        "error": "Failed to submit your registration for “{{title}}”. Please check your internet connection and try again."
+      }
     },
     "directPage": {
       "loading": "Loading event details…",
@@ -309,8 +318,18 @@
     "done": {
       "title": "Application Received!",
       "message": "Thank you for applying to the Economics & Knowledge Club. Your details have been submitted, and you will be notified once your application is accepted.",
+      "inProgressTitle": "Submitting Your Application…",
+      "inProgressMessage": "Your registration is being processed now. You can return to the main website at any time — a notification will let you know when it finishes.",
+      "failedTitle": "Submission Failed",
+      "failedMessage": "We could not reach the server. Please check your internet connection and try again.",
+      "retryBtn": "Retry Submission",
       "redirectNotice": "Returning to the main website automatically in {{seconds}}s…",
       "returnNow": "Return to Main Website"
+    },
+    "toast": {
+      "pending": "Processing your club membership registration…",
+      "success": "Your club membership registration was submitted successfully!",
+      "error": "Failed to submit your registration. Please check your internet connection and try again."
     }
   },
   "dashboard": {

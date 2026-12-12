@@ -18,14 +18,14 @@ interface EventQrModalProps {
   onClose: () => void;
 }
 
-function buildEventQrInstance(url: string, size: number) {
+function buildEventQrInstance(url: string, size: number, type: 'svg' | 'canvas' = 'svg') {
   return new QRCodeStyling({
     width: size,
     height: size,
-    type: 'svg',
+    type,
     data: url,
     image: `${import.meta.env.BASE_URL}logo.svg`,
-    margin: Math.round(size * 0.045),
+    margin: Math.round(size * 0.065),
     qrOptions: {
       errorCorrectionLevel: 'H',
     },
@@ -47,8 +47,8 @@ function buildEventQrInstance(url: string, size: number) {
     imageOptions: {
       crossOrigin: 'anonymous',
       hideBackgroundDots: true,
-      imageSize: 0.25,
-      margin: Math.round(size * 0.02),
+      imageSize: 0.2,
+      margin: Math.round(size * 0.012),
     },
   });
 }
@@ -112,7 +112,11 @@ export function EventQrModal({ event, onClose }: EventQrModalProps) {
     if (downloading) return;
     setDownloading(ext);
     try {
-      const exportQr = buildEventQrInstance(directUrl, ext === 'png' ? 1200 : 600);
+      const exportQr = buildEventQrInstance(
+        directUrl,
+        ext === 'png' ? 1200 : 600,
+        ext === 'png' ? 'canvas' : 'svg'
+      );
       await exportQr.download({
         name: `ekc-event-${event.id}-qr`,
         extension: ext,
