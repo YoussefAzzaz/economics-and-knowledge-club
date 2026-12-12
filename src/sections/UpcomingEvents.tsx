@@ -262,13 +262,13 @@ function SpinRingEventCard({
           </p>
         </div>
 
-        {/* Bottom row: frosted divider sheen + Access Badge + Card index */}
+        {/* Bottom row: frosted divider sheen + Access Badge */}
         <div className="pt-3">
           <div
             aria-hidden="true"
             className="mb-3.5 h-px w-full bg-gradient-to-r from-navy/15 via-navy/5 to-transparent"
           />
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-start">
             <span
               className={`inline-flex items-center rounded-full px-3 py-1.5 text-[11.5px] font-bold sm:px-3.5 sm:text-xs ${
                 event.accessType === 'open'
@@ -277,10 +277,6 @@ function SpinRingEventCard({
               }`}
             >
               {accessLabel}
-            </span>
-
-            <span className="font-sans text-xs font-semibold tabular-nums text-navy/60">
-              {String(index + 1).padStart(2, '0')}
             </span>
           </div>
         </div>
@@ -609,75 +605,62 @@ function EventsSpinRingBody({
         </div>
       </div>
 
-      {/* Spin-Ring Counter + Sliding Arrow Navigation Bar (inset cleanly clear of desktop sticky corner CTA) */}
-      <div className="mx-auto mt-3 flex max-w-[760px] flex-col items-start justify-between gap-4 sm:mt-4 sm:flex-row sm:items-center sm:gap-6">
-        <p className="flex flex-wrap items-baseline gap-2.5 text-sm font-medium text-navy sm:text-base" aria-live="polite">
-          <span
-            dir="ltr"
-            className="inline-block font-sans font-bold tabular-nums text-navy/85"
-          >
-            {String(activeIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
-          </span>
-          <span aria-hidden="true" className="text-navy/40">
-            ·
-          </span>
-          <span translate={activeEvent.keepTitleUntranslated ? 'no' : undefined} className="font-bold text-navy">
-            {activeEvent.title[lang]}
-          </span>
+      {/* Centered Carousel Controls Bar (with screen-reader live active event announcement) */}
+      <div className="mx-auto mt-3 flex items-center justify-center gap-2 sm:mt-4">
+        <p className="sr-only" aria-live="polite">
+          {activeEvent.title[lang]}
         </p>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          {!prefersReducedMotion ? (
-            <button
-              type="button"
-              onClick={() => setIsPaused((prev) => !prev)}
-              aria-label={isPaused ? t('events.controls.play') : t('events.controls.pause')}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/75 bg-white/70 text-navy shadow-sm transition-colors duration-200 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
-            >
-              {isPaused ? (
-                <Play className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <Pause className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              )}
-            </button>
-          ) : null}
-
+        {!prefersReducedMotion ? (
           <button
             type="button"
-            onClick={() => stepBy(-1)}
-            aria-label={t('events.controls.prev')}
-            style={
-              {
-                '--to': isRtl ? '140%' : '-140%',
-                '--from': isRtl ? '-140%' : '140%',
-              } as React.CSSProperties
-            }
-            className="ekc-srs-btn border border-white/75 bg-white/70 text-navy shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+            onClick={() => setIsPaused((prev) => !prev)}
+            aria-label={isPaused ? t('events.controls.play') : t('events.controls.pause')}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/75 bg-white/70 text-navy shadow-sm transition-colors duration-200 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
           >
-            <span className="ekc-srs-track" aria-hidden="true">
-              <PrevArrow className="ekc-srs-a h-[18px] w-[18px]" strokeWidth={2} />
-              <PrevArrow className="ekc-srs-b h-[18px] w-[18px]" strokeWidth={2} />
-            </span>
+            {isPaused ? (
+              <Play className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Pause className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            )}
           </button>
+        ) : null}
 
-          <button
-            type="button"
-            onClick={() => stepBy(1)}
-            aria-label={t('events.controls.next')}
-            style={
-              {
-                '--to': isRtl ? '-140%' : '140%',
-                '--from': isRtl ? '140%' : '-140%',
-              } as React.CSSProperties
-            }
-            className="ekc-srs-btn border border-white/75 bg-white/70 text-navy shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
-          >
-            <span className="ekc-srs-track" aria-hidden="true">
-              <NextArrow className="ekc-srs-a h-[18px] w-[18px]" strokeWidth={2} />
-              <NextArrow className="ekc-srs-b h-[18px] w-[18px]" strokeWidth={2} />
-            </span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => stepBy(-1)}
+          aria-label={t('events.controls.prev')}
+          style={
+            {
+              '--to': isRtl ? '140%' : '-140%',
+              '--from': isRtl ? '-140%' : '140%',
+            } as React.CSSProperties
+          }
+          className="ekc-srs-btn border border-white/75 bg-white/70 text-navy shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+        >
+          <span className="ekc-srs-track" aria-hidden="true">
+            <PrevArrow className="ekc-srs-a h-[18px] w-[18px]" strokeWidth={2} />
+            <PrevArrow className="ekc-srs-b h-[18px] w-[18px]" strokeWidth={2} />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => stepBy(1)}
+          aria-label={t('events.controls.next')}
+          style={
+            {
+              '--to': isRtl ? '-140%' : '140%',
+              '--from': isRtl ? '140%' : '-140%',
+            } as React.CSSProperties
+          }
+          className="ekc-srs-btn border border-white/75 bg-white/70 text-navy shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
+        >
+          <span className="ekc-srs-track" aria-hidden="true">
+            <NextArrow className="ekc-srs-a h-[18px] w-[18px]" strokeWidth={2} />
+            <NextArrow className="ekc-srs-b h-[18px] w-[18px]" strokeWidth={2} />
+          </span>
+        </button>
       </div>
     </div>
   );
