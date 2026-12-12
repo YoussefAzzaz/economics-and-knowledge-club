@@ -266,7 +266,7 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
                 type="button"
                 onClick={startPresentation}
                 aria-pressed={isPresenting}
-                className="hidden min-h-[54px] items-center justify-center gap-2.5 rounded-2xl border border-navy/20 bg-navy-tint/60 px-7 py-4 text-base font-bold text-navy transition-[transform,background-color,color,border-color] duration-200 hover:-translate-y-0.5 hover:border-navy hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex"
+                className="hidden min-h-[54px] items-center justify-center gap-2.5 rounded-2xl bg-navy px-7 py-4 text-base font-bold text-white shadow-[0_8px_24px_rgba(12,49,101,0.22)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-navy-light hover:shadow-[0_12px_30px_rgba(12,49,101,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex"
               >
                 <Maximize2 className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>{t('join.presentQrButton')}</span>
