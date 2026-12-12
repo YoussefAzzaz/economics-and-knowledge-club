@@ -42,7 +42,7 @@ import {
   type SupportedLanguage,
 } from '../data/events';
 import { fetchEventsFromSheet, getCachedEvents, type EventsSyncMode } from '../services/eventsApi';
-import { EventDetailModal } from '../components/EventDetailModal';
+import { EventDetailModal, type EventCardOriginRect } from '../components/EventDetailModal';
 import { Reveal } from '../components/Reveal';
 
 const EVENT_ICON_MAP: Record<EventIconKey, typeof BriefcaseBusiness> = {
@@ -152,7 +152,7 @@ interface SpinRingEventCardProps {
   isVisibleSide: boolean;
   prefersReducedMotion: boolean;
   isCompactViewport: boolean;
-  onPick: () => void;
+  onPick: (rect: EventCardOriginRect) => void;
 }
 
 const SpinRingEventCard = memo(function SpinRingEventCard({
@@ -225,7 +225,15 @@ const SpinRingEventCard = memo(function SpinRingEventCard({
 
   return (
     <motion.article
-      onClick={onPick}
+      onClick={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        onPick({
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        });
+      }}
       aria-hidden={!isFront}
       style={{
         width,
@@ -338,7 +346,7 @@ interface EventsSpinRingBodyProps {
   lang: SupportedLanguage;
   prefersReducedMotion: boolean;
   isModalOpen: boolean;
-  onOpenEvent: (event: ClubEvent) => void;
+  onOpenEvent: (event: ClubEvent, originRect: EventCardOriginRect) => void;
 }
 
 function EventsSpinRingBody({
@@ -497,7 +505,7 @@ function EventsSpinRingBody({
     });
   };
 
-  const handlePickCard = (idx: number) => {
+  const handlePickCard = (idx: number, originRect: EventCardOriginRect) => {
     if (dragRef.current.moved) return;
     const base = Math.round(ring.get());
     let diff = wrapIndex(idx - base, count);
@@ -506,7 +514,7 @@ function EventsSpinRingBody({
       setManualInteractionTick((t) => t + 1);
       goToRing(base + diff);
     } else if (events[idx]) {
-      onOpenEvent(events[idx]);
+      onOpenEvent(events[idx], originRect);
     }
   };
 
@@ -655,7 +663,7 @@ function EventsSpinRingBody({
                 isVisibleSide={isVisibleSide}
                 prefersReducedMotion={prefersReducedMotion}
                 isCompactViewport={isCompactViewport}
-                onPick={() => handlePickCard(idx)}
+                onPick={(rect) => handlePickCard(idx, rect)}
               />
             );
           })}
@@ -731,6 +739,7 @@ export function UpcomingEvents() {
   const [events, setEvents] = useState<ClubEvent[]>(() => getCachedEvents());
   const [syncMode, setSyncMode] = useState<EventsSyncMode>('redeploy_required');
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [selectedOriginRect, setSelectedOriginRect] = useState<EventCardOriginRect | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -848,7 +857,10 @@ export function UpcomingEvents() {
             lang={lang}
             prefersReducedMotion={prefersReducedMotion}
             isModalOpen={Boolean(selectedEvent)}
-            onOpenEvent={(ev) => setSelectedEventId(ev.id)}
+            onOpenEvent={(ev, rect) => {
+              setSelectedOriginRect(rect);
+              setSelectedEventId(ev.id);
+            }}
           />
         ) : (
           <div className="mx-auto max-w-content px-4 py-12 text-center sm:px-6 lg:px-8">
@@ -863,6 +875,7 @@ export function UpcomingEvents() {
       {/* Event Details & Conditional Inscription Modal */}
       <EventDetailModal
         event={selectedEvent}
+        originRect={selectedOriginRect}
         lang={lang}
         liveBackendReady={syncMode === 'live'}
         onClose={() => setSelectedEventId(null)}

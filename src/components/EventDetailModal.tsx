@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   BriefcaseBusiness,
   Building2,
@@ -44,22 +45,34 @@ const EVENT_ICON_MAP: Record<EventIconKey, typeof BriefcaseBusiness> = {
   presentation: Presentation,
 };
 
+export interface EventCardOriginRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 interface EventDetailModalProps {
   event: ClubEvent | null;
+  originRect?: EventCardOriginRect | null;
   lang: SupportedLanguage;
   liveBackendReady: boolean;
   onClose: () => void;
   onEventsUpdated: (events: ClubEvent[], mode: EventsSyncMode) => void;
 }
 
+const MODAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 export function EventDetailModal({
   event,
+  originRect = null,
   lang,
   liveBackendReady,
   onClose,
   onEventsUpdated,
 }: EventDetailModalProps) {
   const { t } = useTranslation();
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const { showToast, updateToast } = useSubmissionToast();
 
   const [fullName, setFullName] = useState('');
@@ -111,18 +124,40 @@ export function EventDetailModal({
     [facultyId]
   );
 
-  if (!event || typeof document === 'undefined') return null;
+  // Compute exact GPU-only origin offset & scale from the clicked carousel card
+  const originMotion = useMemo(() => {
+    if (prefersReducedMotion || typeof window === 'undefined') {
+      return { x: 0, y: 0, scale: 1 };
+    }
+    if (!originRect || originRect.width <= 0 || originRect.height <= 0) {
+      return { x: 0, y: 24, scale: 0.92 };
+    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardCenterX = originRect.left + originRect.width / 2;
+    const cardCenterY = originRect.top + originRect.height / 2;
+    const modalWidth = Math.min(vw - 28, 672);
+    const startScale = Math.max(0.48, Math.min(0.84, originRect.width / modalWidth));
+    return {
+      x: Math.round(cardCenterX - vw / 2),
+      y: Math.round(cardCenterY - vh / 2),
+      scale: Number(startScale.toFixed(3)),
+    };
+  }, [originRect, prefersReducedMotion]);
 
-  const IconComponent = EVENT_ICON_MAP[event.icon] || Presentation;
-  const dateLabel = formatEventDateLabel(event, lang);
-  const locationLabel = event.location[lang] || event.location.ar;
-  const availablePlaces = getAvailablePlaces(event);
-  const isSeatLimited = event.accessType === 'registration';
+  if (typeof document === 'undefined') return null;
+
+  const IconComponent = event ? EVENT_ICON_MAP[event.icon] || Presentation : Presentation;
+  const dateLabel = event ? formatEventDateLabel(event, lang) : '';
+  const locationLabel = event ? event.location[lang] || event.location.ar : '';
+  const availablePlaces = event ? getAvailablePlaces(event) : null;
+  const isSeatLimited = event?.accessType === 'registration';
   const isFull = isSeatLimited && availablePlaces !== null && availablePlaces <= 0;
-  const isOpenForRegistration = event.status === 'open_for_registration';
+  const isOpenForRegistration = event?.status === 'open_for_registration';
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (!event) return;
     const cleanName = fullName.trim();
     const cleanEmail = email.trim();
     const cleanPhone = phoneNumber.trim();
@@ -189,17 +224,51 @@ export function EventDetailModal({
   };
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="public-event-modal-title"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-navy/65 p-3.5 backdrop-blur-md sm:p-6"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-[0_28px_80px_rgba(12,49,101,0.38)]"
-      >
+    <AnimatePresence>
+      {event ? (
+        <motion.div
+          key="event-detail-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="public-event-modal-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0.01 : 0.25, ease: 'easeOut' }}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-navy/65 p-3.5 backdrop-blur-md sm:p-6"
+          onClick={onClose}
+        >
+          <motion.div
+            key={event.id}
+            onClick={(e) => e.stopPropagation()}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : {
+                    opacity: 0,
+                    x: originMotion.x,
+                    y: originMotion.y,
+                    scale: originMotion.scale,
+                  }
+            }
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : {
+                    opacity: 0,
+                    x: originMotion.x * 0.85,
+                    y: originMotion.y * 0.85,
+                    scale: originMotion.scale,
+                  }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0.01 : 0.36,
+              ease: MODAL_EASE,
+            }}
+            style={{ willChange: 'transform, opacity' }}
+            className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-[0_28px_80px_rgba(12,49,101,0.38)]"
+          >
         {/* Header */}
         <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-navy via-navy to-navy-light px-5 py-5 text-white sm:px-7 sm:py-6">
           <div className="flex items-start justify-between gap-3">
@@ -250,7 +319,17 @@ export function EventDetailModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="ekc-scrollbar flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-5 sm:p-7">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReducedMotion ? undefined : { opacity: 0, y: 6 }}
+          transition={{
+            duration: prefersReducedMotion ? 0.01 : 0.28,
+            delay: prefersReducedMotion ? 0 : 0.1,
+            ease: MODAL_EASE,
+          }}
+          className="ekc-scrollbar flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-5 sm:p-7"
+        >
           {/* Structured Key Info Tiles: Date, Location, Available Places */}
           <div
             className={`grid grid-cols-1 gap-3 ${
@@ -521,9 +600,11 @@ export function EventDetailModal({
               </button>
             </form>
           )}
-        </div>
-      </div>
-    </div>,
+        </motion.div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>,
     document.body
   );
 }
