@@ -175,7 +175,7 @@ export function EventQrModal({ event, onClose }: EventQrModalProps) {
           <h2
             id="event-qr-modal-title"
             translate={event.keepTitleUntranslated ? 'no' : undefined}
-            className="mt-1 text-balance text-lg font-bold leading-snug text-white sm:text-xl"
+            className="mt-1 break-words text-balance text-lg font-bold leading-snug text-white sm:text-xl"
           >
             {event.title[lang]}
           </h2>
