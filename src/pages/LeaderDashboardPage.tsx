@@ -525,20 +525,19 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
     { value: 'Refused', label: t('dashboard.status.refused') },
   ];
 
-  const renderStatusActions = (record: SubmissionRecord, compact = false) => {
+  const renderStatusActions = (record: SubmissionRecord) => {
     const busy = savingRowId === record.id;
-    const btnPadding = compact ? 'min-h-[34px] px-2.5 py-1 text-xs' : 'min-h-[42px] px-4 py-2 text-sm';
 
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {record.status !== 'Accepted' ? (
           <button
             type="button"
             disabled={busy}
             onClick={() => void handleChangeStatus(record, 'Accepted')}
-            className={`inline-flex items-center gap-1 rounded-xl bg-navy font-bold text-white transition-colors duration-150 hover:bg-navy-light disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${btnPadding}`}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-navy px-4 py-2 text-sm font-bold text-white transition-colors duration-150 hover:bg-navy-light disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
             <span>{busy ? t('dashboard.status.saving') : t('dashboard.status.acceptBtn')}</span>
           </button>
         ) : null}
@@ -548,9 +547,9 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
             type="button"
             disabled={busy}
             onClick={() => void handleChangeStatus(record, 'Refused')}
-            className={`inline-flex items-center gap-1 rounded-xl border border-navy/20 bg-white font-semibold text-body transition-colors duration-150 hover:bg-navy-tint disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${btnPadding}`}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-navy/20 bg-white px-4 py-2 text-sm font-semibold text-body transition-colors duration-150 hover:bg-navy-tint disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <X className="h-3.5 w-3.5 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+            <X className="h-4 w-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
             <span>{t('dashboard.status.refuseBtn')}</span>
           </button>
         ) : null}
@@ -562,10 +561,10 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
             title={t('dashboard.status.resetBtn')}
             aria-label={t('dashboard.status.resetBtn')}
             onClick={() => void handleChangeStatus(record, 'Awaiting Approval')}
-            className={`inline-flex items-center gap-1 rounded-xl border border-accent/50 bg-accent/15 font-semibold text-navy transition-colors duration-150 hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${btnPadding}`}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-accent/50 bg-accent/15 px-4 py-2 text-sm font-semibold text-navy transition-colors duration-150 hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-            {!compact ? <span>{t('dashboard.status.resetBtn')}</span> : null}
+            <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span>{t('dashboard.status.resetBtn')}</span>
           </button>
         ) : null}
       </div>
@@ -997,22 +996,12 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                       key={row.id}
                       className="rounded-2xl border border-navy/10 bg-navy-tint/20 p-4 shadow-[0_4px_14px_rgba(12,49,101,0.04)]"
                     >
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="min-w-0">
-                          <h3 className="truncate text-base font-bold text-navy">{row.fullName}</h3>
-                          <p className="mt-0.5 text-xs font-medium text-body">
-                            {formatFacultySpeciality(row.facultySpeciality, lang)} ·{' '}
-                            {formatYearLevel(row.yearLevel, lang)}
-                          </p>
-                        </div>
-
-                        <span
-                          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] ${statusBadgeClass(
-                            row.status
-                          )}`}
-                        >
-                          {translateChoiceValue(row.status, APPLICATION_STATUS_OPTIONS, lang)}
-                        </span>
+                      <div className="min-w-0">
+                        <h3 className="truncate text-base font-bold text-navy">{row.fullName}</h3>
+                        <p className="mt-0.5 text-xs font-medium text-body">
+                          {formatFacultySpeciality(row.facultySpeciality, lang)} ·{' '}
+                          {formatYearLevel(row.yearLevel, lang)}
+                        </p>
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-body">
@@ -1024,13 +1013,15 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                         </span>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy/10 pt-3">
-                        {renderStatusActions(row, true)}
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy/10 pt-3">
+                        <span className="text-xs text-body/80 tabular-nums">
+                          {formatShortDate(row.timestamp, lang)}
+                        </span>
 
                         <button
                           type="button"
                           onClick={() => setSelectedRecord(row)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3.5 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
                           <span>{t('dashboard.table.view')}</span>
@@ -1046,9 +1037,6 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                     <thead className="sticky top-0 z-10 bg-navy-tint shadow-[0_1px_0_rgba(12,49,101,0.1)]">
                       <tr className="text-xs font-bold text-navy">
                         <th scope="col" className="px-5 py-3.5 text-start">
-                          {t('dashboard.table.status')}
-                        </th>
-                        <th scope="col" className="px-4 py-3.5 text-start">
                           {t('dashboard.table.applicant')}
                         </th>
                         <th scope="col" className="px-4 py-3.5 text-start">
@@ -1059,6 +1047,9 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                         </th>
                         <th scope="col" className="px-4 py-3.5 text-start">
                           {t('dashboard.table.roles')}
+                        </th>
+                        <th scope="col" className="px-4 py-3.5 text-start">
+                          {t('dashboard.table.organize')}
                         </th>
                         <th scope="col" className="px-4 py-3.5 text-start">
                           {t('dashboard.table.date')}
@@ -1076,17 +1067,6 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                           className="transition-colors duration-150 hover:bg-navy-tint/35"
                         >
                           <td className="px-5 py-3.5 align-top">
-                            <span
-                              className={`inline-flex whitespace-nowrap items-center rounded-full px-2.5 py-0.5 text-xs ${statusBadgeClass(
-                                row.status
-                              )}`}
-                            >
-                              {translateChoiceValue(row.status, APPLICATION_STATUS_OPTIONS, lang)}
-                            </span>
-                            <div className="mt-2">{renderStatusActions(row, true)}</div>
-                          </td>
-
-                          <td className="px-4 py-3.5 align-top">
                             <p className="font-bold text-navy">{row.fullName}</p>
                             <p className="mt-0.5 text-xs text-body/80">
                               {translateChoiceValue(row.gender, GENDER_OPTIONS, lang)}
@@ -1094,7 +1074,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                           </td>
 
                           <td className="px-4 py-3.5 align-top">
-                            <p className="max-w-[220px] font-medium text-navy">
+                            <p className="max-w-[230px] font-medium text-navy">
                               {formatFacultySpeciality(row.facultySpeciality, lang)}
                             </p>
                             <p className="mt-0.5 text-xs text-body">
@@ -1109,13 +1089,13 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                             >
                               {row.phoneNumber}
                             </p>
-                            <p dir="ltr" className="mt-0.5 max-w-[180px] truncate text-start text-xs text-body">
+                            <p dir="ltr" className="mt-0.5 max-w-[190px] truncate text-start text-xs text-body">
                               {row.email}
                             </p>
                           </td>
 
                           <td className="px-4 py-3.5 align-top">
-                            <div className="flex max-w-[200px] flex-wrap gap-1">
+                            <div className="flex max-w-[220px] flex-wrap gap-1">
                               {row.preferredRoles.slice(0, 2).map((role) => (
                                 <span
                                   key={role}
@@ -1130,6 +1110,20 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                                 </span>
                               ) : null}
                             </div>
+                          </td>
+
+                          <td className="px-4 py-3.5 align-top">
+                            <span
+                              className={`inline-flex items-center rounded-full px-3 py-1 text-xs ${organizeBadgeClass(
+                                row.helpOrganize
+                              )}`}
+                            >
+                              {translateChoiceValue(
+                                row.helpOrganize,
+                                ORGANIZE_INTEREST_OPTIONS,
+                                lang
+                              )}
+                            </span>
                           </td>
 
                           <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-body tabular-nums">
@@ -1268,7 +1262,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                   </span>
                 </div>
 
-                {renderStatusActions(selectedRecord, false)}
+                {renderStatusActions(selectedRecord)}
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
