@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import QRCodeStyling from 'qr-code-styling';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
-import { SITE_CONFIG } from '../config';
+import { SITE_CONFIG, toAppUrl } from '../config';
 
 /**
  * Shared scannable SVG QR renderer encoding the registration route with high-contrast
@@ -16,7 +16,7 @@ export function JoinQrGraphic() {
     if (!container) return;
 
     container.innerHTML = '';
-    const registerUrl = `${window.location.origin}${SITE_CONFIG.routes.register}`;
+    const registerUrl = `${window.location.origin}${toAppUrl(SITE_CONFIG.routes.register)}`;
 
     const qrCode = new QRCodeStyling({
       width: 500,
@@ -86,7 +86,7 @@ export function QrCodeCard({
 
   return (
     <a
-      href={SITE_CONFIG.routes.register}
+      href={toAppUrl(SITE_CONFIG.routes.register)}
       onClick={(e) => {
         e.preventDefault();
         if (!isPresented) {

@@ -24,6 +24,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { SITE_CONFIG, toAppUrl } from '../config';
 import { BrandLogo } from '../components/BrandLogo';
 import { HeroBackground } from '../components/HeroBackground';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -580,7 +581,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
         <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3">
             <a
-              href="/"
+              href={toAppUrl(SITE_CONFIG.routes.home)}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigateHome();

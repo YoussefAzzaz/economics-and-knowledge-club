@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
-import { SITE_CONFIG } from '../config';
+import { SITE_CONFIG, toAppUrl } from '../config';
 
 interface StickyJoinButtonProps {
   visible: boolean;
@@ -25,7 +25,7 @@ export function StickyJoinButton({ visible, onNavigateRegister }: StickyJoinButt
           className="fixed bottom-8 end-8 z-40 hidden lg:flex"
         >
           <a
-            href={SITE_CONFIG.routes.register}
+            href={toAppUrl(SITE_CONFIG.routes.register)}
             onClick={(e) => {
               e.preventDefault();
               onNavigateRegister();

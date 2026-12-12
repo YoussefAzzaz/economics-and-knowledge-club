@@ -1,3 +1,25 @@
+const BASE_PREFIX = import.meta.env.BASE_URL.replace(/\/+$/, '');
+
+export function toAppUrl(routePath: string, hash?: string): string {
+  const cleanRoute =
+    routePath === '/' ? '/' : routePath.startsWith('/') ? routePath : `/${routePath}`;
+  const fullPath = BASE_PREFIX
+    ? cleanRoute === '/'
+      ? `${BASE_PREFIX}/`
+      : `${BASE_PREFIX}${cleanRoute}`
+    : cleanRoute;
+  return hash ? `${fullPath}${hash}` : fullPath;
+}
+
+export function stripBasePath(pathname: string): string {
+  let clean = pathname;
+  if (BASE_PREFIX && clean.startsWith(BASE_PREFIX)) {
+    clean = clean.slice(BASE_PREFIX.length) || '/';
+  }
+  clean = clean.replace(/\/+$/, '');
+  return clean || '/';
+}
+
 export const SITE_CONFIG = {
   shortName: 'EKC',
   clubNameAr: 'نادي الاقتصاد والمعرفة',

@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
-import { SITE_CONFIG } from '../config';
+import { SITE_CONFIG, toAppUrl } from '../config';
 import { BrandLogo } from '../components/BrandLogo';
 import { HeroBackground } from '../components/HeroBackground';
 
@@ -74,7 +74,7 @@ export function Hero({ sectionRef, onNavigateRegister }: HeroProps) {
           className="mt-9 flex w-full max-w-md flex-col items-center justify-center gap-3.5 sm:max-w-none sm:flex-row sm:gap-4"
         >
           <a
-            href={SITE_CONFIG.routes.register}
+            href={toAppUrl(SITE_CONFIG.routes.register)}
             onClick={(e) => {
               e.preventDefault();
               onNavigateRegister();

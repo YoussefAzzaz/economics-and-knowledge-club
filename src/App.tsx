@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'framer-motion';
-import { SITE_CONFIG } from './config';
+import { SITE_CONFIG, stripBasePath, toAppUrl } from './config';
 import { Navbar } from './components/Navbar';
 import { CursorTheme } from './components/CursorTheme';
 import { StickyJoinButton } from './components/StickyJoinButton';
@@ -16,33 +16,28 @@ import { Footer } from './sections/Footer';
 import { RegisterPage } from './pages/RegisterPage';
 import { LeaderDashboardPage } from './pages/LeaderDashboardPage';
 
-function normalizeRoutePath(pathname: string): string {
-  const clean = pathname.replace(/\/+$/, '');
-  return clean || '/';
-}
-
 export function App() {
   const { t, i18n } = useTranslation();
   const heroRef = useRef<HTMLElement>(null);
   const joinRef = useRef<HTMLElement>(null);
 
   const [routePath, setRoutePath] = useState<string>(() =>
-    normalizeRoutePath(window.location.pathname)
+    stripBasePath(window.location.pathname)
   );
   const [heroInView, setHeroInView] = useState(true);
   const [joinInView, setJoinInView] = useState(false);
 
   useEffect(() => {
     const handlePopState = () => {
-      setRoutePath(normalizeRoutePath(window.location.pathname));
+      setRoutePath(stripBasePath(window.location.pathname));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const navigate = useCallback((targetPath: string, hash?: string) => {
-    const normalized = normalizeRoutePath(targetPath);
-    const nextUrl = hash ? `${normalized}${hash}` : normalized;
+    const normalized = stripBasePath(targetPath);
+    const nextUrl = toAppUrl(normalized, hash);
     if (window.location.pathname + window.location.hash !== nextUrl) {
       window.history.pushState({}, '', nextUrl);
     }
