@@ -199,10 +199,10 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
             }}
             className="flex min-w-0 items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <BrandLogo alt={t('nav.clubName')} size="sm" surface="onLight" />
+            <BrandLogo alt={t('nav.brandName')} size="sm" surface="onLight" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-navy sm:text-base">
-                {t('nav.clubName')}
+                {t('nav.brandName')}
               </p>
               <p className="hidden truncate text-xs text-body/80 sm:block">
                 {SITE_CONFIG.clubNameLatin}
