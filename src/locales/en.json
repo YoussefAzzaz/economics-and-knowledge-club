@@ -401,6 +401,14 @@
     },
     "modal": {
       "title": "Applicant Details",
+      "deleteBtn": "Delete",
+      "confirmDeleteTitle": "Confirm Deletion",
+      "confirmDeleteBody": "Are you sure you want to permanently delete “{{name}}”’s membership application from your Google Sheet?",
+      "confirmDeleteBtn": "Delete Application",
+      "deleting": "Deleting application…",
+      "deletedSuccess": "Application deleted successfully.",
+      "deletedFail": "Failed to delete application. Please try again.",
+      "redeployDeleteRequired": "To delete applications directly from Google Sheets, paste the updated google-apps-script/Code.gs and deploy a new version.",
       "close": "Close",
       "status": "Application Status",
       "submittedAt": "Submitted At",
@@ -478,7 +486,10 @@
         "deletedFail": "Failed to delete the event. Please try again.",
         "updatingReg": "Updating registrant status…",
         "updatedRegSuccess": "Registrant status updated successfully.",
-        "updatedRegFail": "Failed to update registrant status."
+        "updatedRegFail": "Failed to update registrant status.",
+        "deletingReg": "Deleting event registration…",
+        "deletedRegSuccess": "Event registration deleted successfully.",
+        "deletedRegFail": "Failed to delete event registration. Please try again."
       },
       "registrations": {
         "title": "Event Registrations",
@@ -489,6 +500,10 @@
         "seatsSummary": "Accepted: {{accepted}} / {{max}} places",
         "totalCount": "Total registrants: {{count}}",
         "notes": "Notes",
+        "deleteBtn": "Delete",
+        "confirmDeleteTitle": "Confirm Registration Deletion",
+        "confirmDeleteBody": "Are you sure you want to permanently delete “{{name}}”’s registration from this event?",
+        "confirmDeleteBtn": "Delete Registration",
         "futureEmailNote": "Note: Automated acceptance emails will be enabled in a future update."
       },
       "modal": {

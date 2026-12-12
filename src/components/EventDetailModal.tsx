@@ -250,7 +250,7 @@ export function EventDetailModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-5 sm:p-7">
+        <div className="ekc-scrollbar flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-5 sm:p-7">
           {/* Structured Key Info Tiles: Date, Location, Available Places */}
           <div
             className={`grid grid-cols-1 gap-3 ${

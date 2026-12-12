@@ -186,7 +186,7 @@ export function EventQrModal({ event, onClose }: EventQrModalProps) {
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-5 sm:p-6">
+        <div className="ekc-scrollbar flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-5 sm:p-6">
           {/* Scannable QR Preview Card */}
           <div className="flex flex-col items-center rounded-3xl border border-accent/40 bg-navy-tint/35 p-5">
             <div

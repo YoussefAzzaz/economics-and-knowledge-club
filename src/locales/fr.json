@@ -401,6 +401,14 @@
     },
     "modal": {
       "title": "Fiche de candidature",
+      "deleteBtn": "Supprimer",
+      "confirmDeleteTitle": "Confirmer la suppression",
+      "confirmDeleteBody": "Voulez-vous vraiment supprimer la candidature de « {{name}} » ? Elle sera définitivement retirée de la feuille.",
+      "confirmDeleteBtn": "Supprimer la candidature",
+      "deleting": "Suppression de la candidature…",
+      "deletedSuccess": "Candidature supprimée avec succès.",
+      "deletedFail": "Échec de la suppression de la candidature. Veuillez réessayer.",
+      "redeployDeleteRequired": "Pour supprimer des candidatures directement dans Google Sheets, mettez à jour google-apps-script/Code.gs et redéployez.",
       "close": "Fermer",
       "status": "Statut",
       "submittedAt": "Date d’envoi",
@@ -478,7 +486,10 @@
         "deletedFail": "Échec de la suppression de l’événement. Veuillez réessayer.",
         "updatingReg": "Mise à jour du statut de l’inscrit…",
         "updatedRegSuccess": "Statut de l’inscrit mis à jour avec succès.",
-        "updatedRegFail": "Échec de la mise à jour du statut."
+        "updatedRegFail": "Échec de la mise à jour du statut.",
+        "deletingReg": "Suppression de l’inscription…",
+        "deletedRegSuccess": "Inscription supprimée avec succès.",
+        "deletedRegFail": "Échec de la suppression de l’inscription. Veuillez réessayer."
       },
       "registrations": {
         "title": "Inscriptions à l’événement",
@@ -489,6 +500,10 @@
         "seatsSummary": "Acceptés : {{accepted}} sur {{max}} places",
         "totalCount": "Total inscrits : {{count}}",
         "notes": "Remarques",
+        "deleteBtn": "Supprimer",
+        "confirmDeleteTitle": "Supprimer l’inscription",
+        "confirmDeleteBody": "Voulez-vous vraiment supprimer l’inscription de « {{name}} » à cet événement ? Cette action est définitive.",
+        "confirmDeleteBtn": "Supprimer l’inscription",
         "futureEmailNote": "Remarque : l’envoi automatique d’un e-mail d’acceptation sera activé ultérieurement."
       },
       "modal": {

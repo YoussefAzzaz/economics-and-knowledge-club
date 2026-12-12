@@ -21,6 +21,7 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  Trash2,
   Users,
   X,
   XCircle,
@@ -30,6 +31,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { EventsManagerPanel } from '../components/EventsManagerPanel';
 import { HeroBackground } from '../components/HeroBackground';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useSubmissionToast } from '../components/SubmissionToast';
 import type { ClubEvent, SupportedLanguage } from '../data/events';
 import {
   fetchEventsFromSheet,
@@ -54,6 +56,7 @@ import {
 import {
   LeaderAuthError,
   StatusScriptUpdateRequiredError,
+  deleteSubmissionFromSheet,
   fetchLeaderSubmissions,
   isAppsScriptConfigured,
   updateSubmissionStatus,
@@ -120,6 +123,7 @@ function formatShortDate(iso: string, lang: SupportedLanguage): string {
 
 export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps) {
   const { t, i18n } = useTranslation();
+  const { showToast, updateToast, dismissToast } = useSubmissionToast();
   const prefersReducedMotion = useReducedMotion();
   const lang = ((i18n.resolvedLanguage as SupportedLanguage) || 'ar') as SupportedLanguage;
   const isRtl = lang === 'ar';
@@ -157,6 +161,9 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
   const [organizeFilter, setOrganizeFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedRecord, setSelectedRecord] = useState<SubmissionRecord | null>(null);
+  const [deleteSubmissionTarget, setDeleteSubmissionTarget] = useState<SubmissionRecord | null>(
+    null
+  );
 
   const [activeSection, setActiveSection] = useState<'applications' | 'events'>('applications');
   const [eventsList, setEventsList] = useState<ClubEvent[]>(() => getCachedEvents());
@@ -598,8 +605,60 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
             <span>{t('dashboard.status.resetBtn')}</span>
           </button>
         ) : null}
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setDeleteSubmissionTarget(record)}
+          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3.5 py-2 text-sm font-semibold text-body transition-colors duration-150 hover:border-accent hover:bg-accent/15 hover:text-navy disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span>{t('dashboard.modal.deleteBtn')}</span>
+        </button>
       </div>
     );
+  };
+
+  // Non-blocking optimistic Delete for a Club Membership Submission with loading-bar toast & rollback
+  const handleConfirmDeleteSubmission = () => {
+    if (!deleteSubmissionTarget) return;
+    const target = deleteSubmissionTarget;
+    const prevList = submissions;
+    const prevTotal = totalCount;
+
+    setDeleteSubmissionTarget(null);
+    if (selectedRecord?.id === target.id) {
+      setSelectedRecord(null);
+    }
+
+    setSubmissions((prev) => prev.filter((item) => item.id !== target.id));
+    setTotalCount((prev) => Math.max(0, prev - 1));
+    setActionNotice(null);
+
+    const toastId = showToast('pending', t('dashboard.modal.deleting'));
+
+    void deleteSubmissionFromSheet({
+      passcode: activeKey,
+      record: target,
+    })
+      .then(() => {
+        updateToast(toastId, 'success', t('dashboard.modal.deletedSuccess'), 4500);
+      })
+      .catch((err) => {
+        setSubmissions(prevList);
+        setTotalCount(prevTotal);
+        if (err instanceof LeaderAuthError) {
+          dismissToast(toastId);
+          handleLock();
+          setAuthError(t('dashboard.login.invalidPasscode'));
+          return;
+        }
+        if (err instanceof StatusScriptUpdateRequiredError) {
+          updateToast(toastId, 'error', t('dashboard.modal.redeployDeleteRequired'), 8500);
+          return;
+        }
+        updateToast(toastId, 'error', t('dashboard.modal.deletedFail'), 7500);
+      });
   };
 
   return (
@@ -1091,7 +1150,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
             ) : (
               <section className="overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-[0_10px_32px_rgba(12,49,101,0.06)]">
                 {/* Mobile & Tablet Bounded Scroll Pane (max 5 cards per page) */}
-                <div className="max-h-[480px] space-y-3 overflow-y-auto p-3.5 lg:hidden">
+                <div className="ekc-scrollbar max-h-[480px] space-y-3 overflow-y-auto p-3.5 lg:hidden">
                   {paginatedSubmissions.map((row) => (
                     <article
                       key={row.id}
@@ -1136,6 +1195,16 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                             <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
                             <span>{t('dashboard.table.view')}</span>
                           </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setDeleteSubmissionTarget(row)}
+                            aria-label={t('dashboard.modal.deleteBtn')}
+                            title={t('dashboard.modal.deleteBtn')}
+                            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-navy/15 bg-white text-body transition-colors duration-150 hover:border-accent hover:bg-accent/15 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
                     </article>
@@ -1143,7 +1212,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                 </div>
 
                 {/* Desktop Bounded Scroll Pane (max 5 rows per page + sticky header) */}
-                <div className="hidden max-h-[430px] overflow-auto lg:block">
+                <div className="ekc-scrollbar hidden max-h-[430px] overflow-auto lg:block">
                   <table className="w-full border-collapse text-start text-sm">
                     <thead className="sticky top-0 z-10 bg-navy-tint shadow-[0_1px_0_rgba(12,49,101,0.1)]">
                       <tr className="text-xs font-bold text-navy">
@@ -1259,6 +1328,16 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                                 <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
                                 <span>{t('dashboard.table.view')}</span>
                               </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setDeleteSubmissionTarget(row)}
+                                aria-label={t('dashboard.modal.deleteBtn')}
+                                title={t('dashboard.modal.deleteBtn')}
+                                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-navy/15 bg-white text-body transition-colors duration-150 hover:border-accent hover:bg-accent/15 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -1342,21 +1421,24 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
           onClick={() => setSelectedRecord(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-navy/15 bg-white shadow-[0_24px_64px_rgba(12,49,101,0.3)]"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-[0_24px_64px_rgba(12,49,101,0.3)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-navy-tint bg-white px-6 py-5">
-              <div>
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-navy-tint bg-white px-6 py-5">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold uppercase tracking-wide text-accent">
                   {t('dashboard.modal.title')}
                 </p>
-                <h2 id="applicant-modal-title" className="mt-0.5 text-xl font-bold text-navy">
+                <h2
+                  id="applicant-modal-title"
+                  className="mt-0.5 break-words text-xl font-bold text-navy"
+                >
                   {selectedRecord.fullName}
                 </h2>
               </div>
 
               <span
-                className={`inline-flex items-center rounded-full px-3.5 py-1 text-xs ${statusBadgeClass(
+                className={`inline-flex shrink-0 items-center rounded-full px-3.5 py-1 text-xs ${statusBadgeClass(
                   selectedRecord.status
                 )}`}
               >
@@ -1368,7 +1450,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
               </span>
             </div>
 
-            <div className="space-y-6 p-6">
+            <div className="ekc-scrollbar flex-1 space-y-6 overflow-y-auto p-6">
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl bg-navy-tint/45 p-4">
@@ -1526,7 +1608,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
               </div>
             </div>
 
-            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-navy-tint bg-white px-6 py-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-navy-tint bg-white px-6 py-4">
               {renderStatusActions(selectedRecord)}
 
               <button
@@ -1535,6 +1617,50 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                 className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-navy px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {t('dashboard.modal.close')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Delete Club Membership Submission Confirmation Modal */}
+      {deleteSubmissionTarget ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submission-delete-title"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-navy/60 p-4 backdrop-blur-sm"
+          onClick={() => setDeleteSubmissionTarget(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-navy/15 bg-white p-6 shadow-[0_24px_64px_rgba(12,49,101,0.3)]"
+          >
+            <h2 id="submission-delete-title" className="text-lg font-bold text-navy">
+              {t('dashboard.modal.confirmDeleteTitle')}
+            </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-body">
+              {t('dashboard.modal.confirmDeleteBody', {
+                name: deleteSubmissionTarget.fullName,
+              })}
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeleteSubmissionTarget(null)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-navy/20 bg-white px-5 py-2 text-sm font-semibold text-navy hover:bg-navy-tint/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {t('dashboard.events.cancelBtn')}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmDeleteSubmission}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white hover:bg-navy-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>{t('dashboard.modal.confirmDeleteBtn')}</span>
               </button>
             </div>
           </div>
