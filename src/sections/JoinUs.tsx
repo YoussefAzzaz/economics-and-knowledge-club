@@ -20,7 +20,7 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
     <section
       id="join"
       ref={sectionRef}
-      className="relative scroll-mt-24 overflow-x-clip bg-white py-14 sm:py-28"
+      className="relative scroll-mt-24 overflow-hidden bg-white py-14 sm:py-28"
     >
       <SectionBackdrop variant="join" />
 
@@ -39,13 +39,68 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
             </p>
           </Reveal>
 
-          <Reveal direction="left" delay={0.08} className="mt-8 sm:mt-10">
-            <QrCodeCard
-              caption={t('join.qrCaption')}
-              ariaLabel={t('join.qrAriaLabel')}
-              onNavigateRegister={onNavigateRegister}
-            />
-          </Reveal>
+          <div className="relative mt-8 flex items-center justify-center sm:mt-10">
+            {/* Orbital animated circle dead-center behind the QR widget */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+              <div
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(232,238,247,0.95) 0%, rgba(232,238,247,0) 70%)',
+                }}
+                className="h-[440px] w-[440px] shrink-0 rounded-full sm:h-[540px] sm:w-[540px]"
+              />
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+              <svg
+                viewBox="0 0 800 800"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="ekc-animate-spin h-[460px] w-[460px] shrink-0 sm:h-[640px] sm:w-[640px]"
+              >
+                <circle
+                  cx="400"
+                  cy="400"
+                  r="240"
+                  stroke="#1E4F8F"
+                  strokeOpacity="0.11"
+                  strokeDasharray="8 10"
+                  strokeWidth="1.5"
+                />
+                <circle
+                  cx="400"
+                  cy="400"
+                  r="320"
+                  stroke="#0C3165"
+                  strokeOpacity="0.07"
+                  strokeWidth="1.25"
+                />
+                <path
+                  d="M 400 80 A 320 320 0 0 1 626 174"
+                  stroke="#F09C41"
+                  strokeOpacity="0.5"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="640" cy="400" r="5" fill="#F09C41" fillOpacity="0.6" />
+                <circle cx="160" cy="400" r="4" fill="#1E4F8F" fillOpacity="0.35" />
+              </svg>
+            </div>
+
+            <Reveal direction="left" delay={0.08} className="relative z-10">
+              <QrCodeCard
+                caption={t('join.qrCaption')}
+                ariaLabel={t('join.qrAriaLabel')}
+                onNavigateRegister={onNavigateRegister}
+              />
+            </Reveal>
+          </div>
 
           <Reveal direction="right" delay={0.08}>
             <a

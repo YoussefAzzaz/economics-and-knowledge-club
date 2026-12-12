@@ -194,28 +194,13 @@ export function SectionBackdrop({ variant }: SectionBackdropProps) {
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div
-        style={TINT_ORB_STYLE}
-        className="absolute start-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-      />
-
-      <svg
-        viewBox="0 0 800 800"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="ekc-animate-spin absolute start-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 sm:h-[780px] sm:w-[780px]"
-      >
-        <circle cx="400" cy="400" r="240" stroke="#1E4F8F" strokeOpacity="0.09" strokeDasharray="8 10" strokeWidth="1.5" />
-        <circle cx="400" cy="400" r="320" stroke="#0C3165" strokeOpacity="0.06" strokeWidth="1.25" />
-        <path
-          d="M 400 80 A 320 320 0 0 1 626 174"
-          stroke="#F09C41"
-          strokeOpacity="0.45"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-        <circle cx="640" cy="400" r="5" fill="#F09C41" fillOpacity="0.55" />
-        <circle cx="160" cy="400" r="4" fill="#1E4F8F" fillOpacity="0.35" />
+      <svg className="absolute inset-0 h-full w-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="ekc-join-dots" width="32" height="32" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.2" fill="#0C3165" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#ekc-join-dots)" />
       </svg>
     </div>
   );

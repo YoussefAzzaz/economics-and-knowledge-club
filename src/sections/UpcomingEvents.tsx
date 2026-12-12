@@ -488,7 +488,7 @@ export function UpcomingEvents() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(135deg, #F09C41 0%, rgba(240, 156, 65, 0.96) 52%, rgba(12, 49, 101, 0.13) 100%)',
+            'linear-gradient(135deg, #F09C41 0%, rgba(240, 156, 65, 0.96) 60%, rgba(240, 156, 65, 0.9) 100%)',
         }}
       />
 
@@ -537,7 +537,7 @@ export function UpcomingEvents() {
       <div
         aria-hidden="true"
         style={{
-          background: 'radial-gradient(circle, rgba(12,49,101,0.22) 0%, rgba(12,49,101,0) 70%)',
+          background: 'radial-gradient(circle, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0) 70%)',
         }}
         className="ekc-animate-drift-reverse pointer-events-none absolute bottom-10 start-1/3 h-[28rem] w-[28rem] rounded-full"
       />
