@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   animate,
@@ -148,7 +155,7 @@ interface SpinRingEventCardProps {
   onPick: () => void;
 }
 
-function SpinRingEventCard({
+const SpinRingEventCard = memo(function SpinRingEventCard({
   event,
   index,
   count,
@@ -167,21 +174,31 @@ function SpinRingEventCard({
   const { t } = useTranslation();
   const IconComponent = EVENT_ICON_MAP[event.icon];
   const lighting = CARD_LIGHTING[index % CARD_LIGHTING.length];
+  const cullThreshold = isCompactViewport ? 1.75 : 2.55;
 
   const relOffset = useTransform(ring, (r) => wrapIndex(index - r + count / 2, count) - count / 2);
 
   const transform = useTransform(relOffset, (offset) => {
     const abs = Math.abs(offset);
+    if (abs > cullThreshold + 0.15) {
+      return 'translate3d(-50%, -50%, -400px) scale3d(0.7, 0.7, 1)';
+    }
     const sign = offset === 0 ? 0 : offset < 0 ? -dirMul : dirMul;
     const xPx = sign * sampleCurveAlong(RING_CURVE.x, abs) * width;
     const zPx = sampleCurveAlong(RING_CURVE.z, abs) * width;
     const rotateY = -sign * sampleCurveAlong(RING_CURVE.turn, abs);
     const stretch = sampleCurveAlong(RING_CURVE.stretch, abs);
-    return `translate(-50%, -50%) translate3d(${xPx.toFixed(2)}px, 0px, ${zPx.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scaleX(${stretch.toFixed(4)})`;
+    return `translate3d(calc(-50% + ${xPx.toFixed(1)}px), -50%, ${zPx.toFixed(1)}px) rotateY(${rotateY.toFixed(1)}deg) scaleX(${stretch.toFixed(3)})`;
   });
 
-  const opacity = useTransform(relOffset, (offset) =>
-    Math.max(0, Math.min(1, sampleCurveAlong(RING_CURVE.fade, Math.abs(offset))))
+  const opacity = useTransform(relOffset, (offset) => {
+    const abs = Math.abs(offset);
+    if (abs > cullThreshold) return 0;
+    return Math.max(0, Math.min(1, sampleCurveAlong(RING_CURVE.fade, abs)));
+  });
+
+  const visibility = useTransform(relOffset, (offset) =>
+    Math.abs(offset) > cullThreshold ? 'hidden' : 'visible'
   );
 
   const zIndex = useTransform(relOffset, (offset) =>
@@ -200,6 +217,12 @@ function SpinRingEventCard({
   const isOpenForRegistration = event.status === 'open_for_registration';
   const ActionArrow = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
 
+  // On mobile, use a richer pre-composited frosted surface instead of live backdrop-blur-xl
+  // so 3D swipes stay locked at 60fps with zero GPU framebuffer readbacks.
+  const cardBackground = isCompactViewport
+    ? `${lighting.glow}, linear-gradient(155deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.44) 55%, rgba(232,238,247,0.36) 100%)`
+    : `${lighting.glow}, ${lighting.base}`;
+
   return (
     <motion.article
       onClick={onPick}
@@ -209,22 +232,26 @@ function SpinRingEventCard({
         height,
         transform,
         opacity,
+        visibility,
         zIndex,
-        filter,
-        backgroundImage: `${lighting.glow}, ${lighting.base}`,
+        filter: isCompactViewport || prefersReducedMotion ? undefined : filter,
+        backgroundImage: cardBackground,
         backfaceVisibility: 'hidden',
+        WebkitBackfaceVisibility: 'hidden',
+        willChange: isVisibleSide ? 'transform, opacity' : 'auto',
+        contain: 'layout style paint',
         pointerEvents: isVisibleSide ? 'auto' : 'none',
       }}
-      className={`group absolute left-0 top-0 cursor-pointer overflow-hidden rounded-[22px] border text-navy backdrop-blur-xl transition-[border-color,box-shadow] duration-300 sm:rounded-[26px] ${
+      className={`group absolute left-0 top-0 cursor-pointer overflow-hidden rounded-[22px] border text-navy md:backdrop-blur-xl md:transition-[border-color,box-shadow] md:duration-300 sm:rounded-[26px] ${
         isFront
-          ? 'border-white/90 shadow-[0_24px_56px_rgba(12,49,101,0.22)] ring-1 ring-white/50 hover:border-white hover:shadow-[0_28px_64px_rgba(12,49,101,0.28)]'
-          : 'border-white/50 shadow-[0_12px_30px_rgba(12,49,101,0.12)] hover:border-white/80'
+          ? 'border-white/90 shadow-[0_12px_26px_rgba(12,49,101,0.16)] md:shadow-[0_24px_56px_rgba(12,49,101,0.22)] md:ring-1 md:ring-white/50 md:hover:border-white md:hover:shadow-[0_28px_64px_rgba(12,49,101,0.28)]'
+          : 'border-white/55 shadow-[0_8px_18px_rgba(12,49,101,0.1)] md:border-white/50 md:shadow-[0_12px_30px_rgba(12,49,101,0.12)] md:hover:border-white/80'
       }`}
     >
-      {/* Tactile frosted micro-grain overlay */}
+      {/* Tactile frosted micro-grain overlay (desktop only — avoids mobile SVG turbulence repaint) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 mix-blend-overlay"
+        className="pointer-events-none absolute inset-0 hidden mix-blend-overlay md:block"
         style={{ backgroundImage: CARD_GRAIN_BG, backgroundSize: '140px 140px', opacity: 0.08 }}
       />
 
@@ -303,7 +330,7 @@ function SpinRingEventCard({
       </div>
     </motion.article>
   );
-}
+});
 
 interface EventsSpinRingBodyProps {
   events: ClubEvent[];
@@ -389,11 +416,11 @@ function EventsSpinRingBody({
         return;
       }
       animRef.current = animate(ring, target, {
-        duration: 1.4,
+        duration: isCompactViewport ? 0.68 : 1.35,
         ease: RING_EASE,
       });
     },
-    [prefersReducedMotion, ring]
+    [prefersReducedMotion, isCompactViewport, ring]
   );
 
   const stepBy = useCallback(
@@ -465,7 +492,7 @@ function EventsSpinRingBody({
       return;
     }
     animRef.current = animate(ring, target, {
-      duration: 0.9,
+      duration: isCompactViewport ? 0.48 : 0.85,
       ease: DRAG_SNAP_EASE,
     });
   };
@@ -610,7 +637,7 @@ function EventsSpinRingBody({
               cycDiff = cycDiff > 0 ? cycDiff - count : cycDiff + count;
             }
             const isFront = idx === activeIndex;
-            const isVisibleSide = Math.abs(cycDiff) <= 2.15;
+            const isVisibleSide = Math.abs(cycDiff) <= (isCompactViewport ? 1.55 : 2.15);
 
             return (
               <SpinRingEventCard
@@ -747,7 +774,7 @@ export function UpcomingEvents() {
         viewBox="0 0 1440 720"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="ekc-animate-drift pointer-events-none absolute inset-0 h-full w-full"
+        className="ekc-animate-drift pointer-events-none absolute inset-0 h-full w-full max-md:[animation:none]"
         preserveAspectRatio="xMidYMid slice"
       >
         <path
@@ -781,21 +808,21 @@ export function UpcomingEvents() {
         style={{
           background: 'radial-gradient(circle, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0) 70%)',
         }}
-        className="ekc-animate-drift pointer-events-none absolute -top-16 start-8 h-96 w-96 rounded-full"
+        className="ekc-animate-drift pointer-events-none absolute -top-16 start-8 h-96 w-96 rounded-full max-md:[animation:none]"
       />
       <div
         aria-hidden="true"
         style={{
           background: 'radial-gradient(circle, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0) 70%)',
         }}
-        className="ekc-animate-drift-reverse pointer-events-none absolute bottom-10 start-1/3 h-[28rem] w-[28rem] rounded-full"
+        className="ekc-animate-drift-reverse pointer-events-none absolute bottom-10 start-1/3 h-[28rem] w-[28rem] rounded-full max-md:[animation:none]"
       />
       <div
         aria-hidden="true"
         style={{
           background: 'radial-gradient(circle, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 70%)',
         }}
-        className="ekc-animate-drift pointer-events-none absolute -end-12 top-24 h-96 w-96 rounded-full"
+        className="ekc-animate-drift pointer-events-none absolute -end-12 top-24 h-96 w-96 rounded-full max-md:[animation:none]"
       />
 
       {/* Top Organic Wave Transition (from Activities #FFFFFF into Orange) */}
