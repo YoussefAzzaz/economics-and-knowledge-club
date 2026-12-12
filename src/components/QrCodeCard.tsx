@@ -24,29 +24,22 @@ export function QrCodeCard({ caption, ariaLabel, onNavigateRegister }: QrCodeCar
     const registerUrl = `${window.location.origin}${SITE_CONFIG.routes.register}`;
 
     const qrCode = new QRCodeStyling({
-      width: 232,
-      height: 232,
+      width: 240,
+      height: 240,
       type: 'svg',
       data: registerUrl,
       image: `${import.meta.env.BASE_URL}logo.svg`,
-      margin: 6,
+      margin: 10,
       qrOptions: {
         errorCorrectionLevel: 'H',
       },
       dotsOptions: {
         type: 'rounded',
-        gradient: {
-          type: 'linear',
-          rotation: Math.PI / 4,
-          colorStops: [
-            { offset: 0, color: '#0C3165' },
-            { offset: 1, color: '#1E4F8F' },
-          ],
-        },
+        color: '#0C3165',
       },
       cornersSquareOptions: {
         type: 'extra-rounded',
-        color: '#F09C41',
+        color: '#0C3165',
       },
       cornersDotOptions: {
         type: 'dot',
@@ -58,8 +51,8 @@ export function QrCodeCard({ caption, ariaLabel, onNavigateRegister }: QrCodeCar
       imageOptions: {
         crossOrigin: 'anonymous',
         hideBackgroundDots: true,
-        imageSize: 0.34,
-        margin: 4,
+        imageSize: 0.25,
+        margin: 5,
       },
     });
 
@@ -83,7 +76,7 @@ export function QrCodeCard({ caption, ariaLabel, onNavigateRegister }: QrCodeCar
       <div
         ref={qrContainerRef}
         aria-hidden="true"
-        className="flex h-[232px] w-[232px] items-center justify-center overflow-hidden rounded-2xl bg-white"
+        className="flex h-[240px] w-[240px] items-center justify-center overflow-hidden rounded-2xl bg-white"
       />
       <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-navy transition-colors duration-200 group-hover:text-navy-light sm:text-base">
         <span>{caption}</span>
