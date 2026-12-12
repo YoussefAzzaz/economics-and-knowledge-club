@@ -90,3 +90,24 @@
     animation: ekc-spin-slow 64s linear infinite;
   }
 }
+
+@keyframes ekc-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.ekc-progress-indeterminate {
+  animation: ekc-progress-slide 1.25s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ekc-progress-indeterminate {
+    animation: none;
+    transform: translateX(0);
+    width: 100%;
+  }
+}

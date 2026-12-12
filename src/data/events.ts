@@ -1,3 +1,5 @@
+import type { ApplicationStatus } from './registrationForm';
+
 export type SupportedLanguage = 'ar' | 'fr' | 'en';
 
 export type EventIconKey =
@@ -12,20 +14,113 @@ export type EventIconKey =
 
 export type EventAccessType = 'open' | 'registration';
 
+export type EventStatus = 'upcoming' | 'open_for_registration' | 'finished';
+
+export const DEFAULT_EVENT_LOCATION: Record<SupportedLanguage, string> = {
+  ar: 'كلية العلوم الاقتصادية والتجارية وعلوم التسيير – جامعة معسكر',
+  fr: 'Faculté des Sciences Économiques, Université de Mascara',
+  en: 'Faculty of Economic Sciences, University of Mascara',
+};
+
 export interface ClubEvent {
   id: string;
   icon: EventIconKey;
   featured?: boolean;
   accessType: EventAccessType;
+  status: EventStatus;
+  /** Optional ISO date string (YYYY-MM-DD). Empty string means upcoming / date TBA. */
+  eventDate: string;
+  location: Record<SupportedLanguage, string>;
+  /** Optional seat cap when accessType === 'registration'. Null means unspecified / unlimited. */
+  maxPlaces: number | null;
+  /** Total event registration submissions (synced from EventRegistrations sheet). */
+  registeredCount?: number;
+  /** Accepted registrations count (used to compute remaining seats). */
+  acceptedCount?: number;
   keepTitleUntranslated?: boolean;
   date: Record<SupportedLanguage, string>;
   title: Record<SupportedLanguage, string>;
   description: Record<SupportedLanguage, string>;
 }
 
+export interface EventRegistrationPayload {
+  eventId: string;
+  eventTitle: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  facultySpeciality: string;
+  yearLevel: string;
+  yearLevelOther: string;
+  notes: string;
+  language: SupportedLanguage;
+}
+
+export interface EventRegistrationRecord {
+  id: string;
+  rowNumber: number;
+  timestamp: string;
+  eventId: string;
+  eventTitle: string;
+  status: ApplicationStatus;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  facultySpeciality: string;
+  yearLevel: string;
+  notes: string;
+  language: string;
+}
+
+export function normalizeEventStatus(raw: unknown): EventStatus {
+  const val = String(raw || '')
+    .trim()
+    .toLowerCase();
+  if (
+    val === 'open_for_registration' ||
+    val === 'open for registration' ||
+    val === 'open for inscription' ||
+    val === 'open'
+  ) {
+    return 'open_for_registration';
+  }
+  if (val === 'finished' || val === 'done' || val === 'completed' || val === 'past') {
+    return 'finished';
+  }
+  return 'upcoming';
+}
+
+export function formatEventDateLabel(event: ClubEvent, lang: SupportedLanguage): string {
+  const iso = (event.eventDate || '').trim();
+  if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [year, month, day] = iso.split('-').map(Number);
+    const d = new Date(year, month - 1, day);
+    if (!Number.isNaN(d.getTime())) {
+      const locale = lang === 'ar' ? 'ar-DZ' : lang === 'fr' ? 'fr-FR' : 'en-GB';
+      return new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }).format(d);
+    }
+  }
+  if (event.date?.[lang]?.trim()) {
+    return event.date[lang].trim();
+  }
+  return lang === 'ar' ? 'قريبًا' : lang === 'fr' ? 'Bientôt' : 'Coming soon';
+}
+
+export function getAvailablePlaces(event: ClubEvent): number | null {
+  if (event.accessType !== 'registration') return null;
+  if (typeof event.maxPlaces !== 'number' || !Number.isFinite(event.maxPlaces) || event.maxPlaces <= 0) {
+    return null;
+  }
+  const taken = Math.max(0, Number(event.acceptedCount || 0));
+  return Math.max(0, event.maxPlaces - taken);
+}
+
 /**
- * Editable list of upcoming events.
- * Update dates, titles, descriptions, or badges here without modifying components.
+ * Editable default list of upcoming events (fallback when offline or before Google Sheets sync).
  */
 export const UPCOMING_EVENTS: ClubEvent[] = [
   {
@@ -33,6 +128,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'briefcase',
     featured: true,
     accessType: 'open',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: null,
     date: {
       ar: 'قريبًا',
       fr: 'Bientôt',
@@ -54,6 +153,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'rocket',
     featured: true,
     accessType: 'open',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: null,
     keepTitleUntranslated: true,
     date: {
       ar: 'قريبًا',
@@ -76,6 +179,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'film',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: 30,
     date: {
       ar: 'قريبًا',
       fr: 'Bientôt',
@@ -97,6 +204,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'camera',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: 30,
     date: {
       ar: 'قريبًا',
       fr: 'Bientôt',
@@ -118,6 +229,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'laptop',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: 35,
     date: {
       ar: 'قريبًا',
       fr: 'Bientôt',
@@ -139,6 +254,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'megaphone',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: 35,
     date: {
       ar: 'قريبًا',
       fr: 'Bientôt',
@@ -160,6 +279,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'building',
     featured: false,
     accessType: 'registration',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: 25,
     date: {
       ar: 'قريبًا',
       fr: 'Bientôt',
@@ -181,6 +304,10 @@ export const UPCOMING_EVENTS: ClubEvent[] = [
     icon: 'presentation',
     featured: false,
     accessType: 'open',
+    status: 'upcoming',
+    eventDate: '',
+    location: { ...DEFAULT_EVENT_LOCATION },
+    maxPlaces: null,
     date: {
       ar: 'قريبًا',
       fr: 'Bientôt',
