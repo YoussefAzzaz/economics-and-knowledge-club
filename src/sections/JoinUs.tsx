@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpLeft, ArrowUpRight, Maximize2 } from 'lucide-react';
 import { SITE_CONFIG } from '../config';
-import { JoinQrGraphic, QrCodeCard } from '../components/QrCodeCard';
+import { QrCodeCard } from '../components/QrCodeCard';
 import { Reveal } from '../components/Reveal';
 import { SectionBackdrop } from '../components/SectionBackdrop';
 
@@ -13,27 +12,35 @@ interface JoinUsProps {
   onNavigateRegister: () => void;
 }
 
-type CardRect = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+type OverlayPhase = 'closed' | 'open' | 'closing';
+
+type PresentationTransform = {
+  x: number;
+  y: number;
+  scale: number;
 };
 
-type OverlayPhase = 'closed' | 'opening' | 'open' | 'closing';
+function computePresentationTransform(
+  vw: number,
+  vh: number,
+  rect: DOMRect
+): PresentationTransform {
+  if (rect.width <= 0 || rect.height <= 0) {
+    return { x: 0, y: 0, scale: 1 };
+  }
 
-function computePresentedRect(vw: number, vh: number, sourceRect: CardRect): CardRect {
-  // Grow to ~70% of the screen while keeping the card proportions balanced
-  const targetHeight = Math.round(Math.min(vh * 0.7, vw * 0.72));
-  const aspectRatio = sourceRect.height > 0 ? sourceRect.width / sourceRect.height : 0.88;
-  const targetWidth = Math.round(Math.min(vw * 0.7, targetHeight * aspectRatio));
-  const finalWidth = Math.max(targetWidth, Math.round(targetHeight * 0.86));
+  // Scale the existing card cleanly so it reaches ~70% of the screen while centering it
+  const maxScaleByHeight = (vh * 0.7) / rect.height;
+  const maxScaleByWidth = (vw * 0.72) / rect.width;
+  const scale = Math.min(maxScaleByHeight, maxScaleByWidth);
+
+  const cardCenterX = rect.left + rect.width / 2;
+  const cardCenterY = rect.top + rect.height / 2;
 
   return {
-    left: Math.round((vw - finalWidth) / 2),
-    top: Math.round((vh - targetHeight) / 2),
-    width: finalWidth,
-    height: targetHeight,
+    x: vw / 2 - cardCenterX,
+    y: vh / 2 - cardCenterY,
+    scale,
   };
 }
 
@@ -43,74 +50,41 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
   const isRtl = (i18n.resolvedLanguage || 'ar') === 'ar';
   const ArrowIcon = isRtl ? ArrowUpLeft : ArrowUpRight;
 
-  const inlineCardRef = useRef<HTMLDivElement>(null);
-  const portalQrHostRef = useRef<HTMLDivElement>(null);
-  const clonedSvgRef = useRef<SVGElement | null>(null);
+  // Un-transformed layout slot preserves exact resting coordinates during scale animation
+  const slotRef = useRef<HTMLDivElement>(null);
 
   const [overlayPhase, setOverlayPhase] = useState<OverlayPhase>('closed');
-  const [fromRect, setFromRect] = useState<CardRect | null>(null);
-  const [toRect, setToRect] = useState<CardRect | null>(null);
+  const [transform, setTransform] = useState<PresentationTransform>({ x: 0, y: 0, scale: 1 });
 
-  const isOverlayMounted = overlayPhase !== 'closed';
-  const isExpanded = overlayPhase === 'opening' || overlayPhase === 'open';
+  const isPresenting = overlayPhase === 'open';
+  const isOverlayActive = overlayPhase !== 'closed';
 
   const startPresentation = () => {
-    const inlineHost = inlineCardRef.current;
-    if (!inlineHost || overlayPhase !== 'closed') return;
+    const slotEl = slotRef.current;
+    if (!slotEl || overlayPhase !== 'closed') return;
 
-    const anchorEl = inlineHost.querySelector('a') ?? inlineHost;
-    const rect = anchorEl.getBoundingClientRect();
-    const measuredFrom: CardRect = {
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
-    };
-
-    // Clone the already-rendered crisp vector SVG synchronously to avoid any frame flash
-    const existingSvg = inlineHost.querySelector('svg');
-    clonedSvgRef.current = existingSvg ? (existingSvg.cloneNode(true) as SVGElement) : null;
-
-    setFromRect(measuredFrom);
-    setToRect(computePresentedRect(window.innerWidth, window.innerHeight, measuredFrom));
-    setOverlayPhase('opening');
+    const rect = slotEl.getBoundingClientRect();
+    setTransform(computePresentationTransform(window.innerWidth, window.innerHeight, rect));
+    setOverlayPhase('open');
   };
 
   const closePresentation = useCallback(() => {
-    if (overlayPhase !== 'opening' && overlayPhase !== 'open') return;
+    setOverlayPhase((prev) => (prev === 'open' ? 'closing' : prev));
+  }, []);
 
-    const inlineHost = inlineCardRef.current;
-    if (inlineHost) {
-      const anchorEl = inlineHost.querySelector('a') ?? inlineHost;
-      const rect = anchorEl.getBoundingClientRect();
-      setFromRect({
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      });
-    }
-
-    setOverlayPhase('closing');
-  }, [overlayPhase]);
-
-  // Inject the cloned vector SVG synchronously into the portal card before browser paint
-  useLayoutEffect(() => {
-    if (!isOverlayMounted) return;
-    const host = portalQrHostRef.current;
-    const clonedSvg = clonedSvgRef.current;
-    if (!host || !clonedSvg) return;
-
-    host.innerHTML = '';
-    host.appendChild(clonedSvg);
-  }, [isOverlayMounted]);
-
-  // Lock background scroll, handle Escape, and shrink back cleanly if viewport drops below 1024px
+  // Lock background scroll (with scrollbar compensation), handle Escape, and adapt on resize
   useEffect(() => {
-    if (!isOverlayMounted) return;
+    if (!isOverlayActive) return;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const htmlEl = document.documentElement;
+    const prevOverflow = htmlEl.style.overflow;
+    const prevPaddingRight = htmlEl.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - htmlEl.clientWidth;
+
+    htmlEl.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      htmlEl.style.paddingRight = `${scrollbarWidth}px`;
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -119,54 +93,77 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
     };
 
     const mq = window.matchMedia('(min-width: 1024px)');
-    const handleViewportChange = () => {
+    const handleResize = () => {
       if (!mq.matches) {
         setOverlayPhase('closed');
-        clonedSvgRef.current = null;
-      } else if (isExpanded && inlineCardRef.current) {
-        const anchorEl = inlineCardRef.current.querySelector('a') ?? inlineCardRef.current;
-        const rect = anchorEl.getBoundingClientRect();
-        const nextFrom: CardRect = {
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height,
-        };
-        setFromRect(nextFrom);
-        setToRect(computePresentedRect(window.innerWidth, window.innerHeight, nextFrom));
+        setTransform({ x: 0, y: 0, scale: 1 });
+        return;
+      }
+
+      if (overlayPhase === 'open' && slotRef.current) {
+        const rect = slotRef.current.getBoundingClientRect();
+        setTransform(computePresentationTransform(window.innerWidth, window.innerHeight, rect));
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    mq.addEventListener('change', handleViewportChange);
+    window.addEventListener('resize', handleResize);
+    mq.addEventListener('change', handleResize);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
+      htmlEl.style.overflow = prevOverflow;
+      htmlEl.style.paddingRight = prevPaddingRight;
       document.removeEventListener('keydown', handleKeyDown);
-      mq.removeEventListener('change', handleViewportChange);
+      window.removeEventListener('resize', handleResize);
+      mq.removeEventListener('change', handleResize);
     };
-  }, [isOverlayMounted, isExpanded, closePresentation]);
+  }, [isOverlayActive, overlayPhase, closePresentation]);
 
-  const animDuration = prefersReducedMotion ? 0.01 : isExpanded ? 0.36 : 0.3;
+  const animDuration = prefersReducedMotion ? 0.01 : 0.36;
 
   return (
     <section
       id="join"
       ref={sectionRef}
-      className="relative scroll-mt-24 overflow-hidden bg-white py-14 sm:py-28"
+      className={`relative scroll-mt-24 bg-white py-14 sm:py-28 ${
+        isOverlayActive ? 'z-[52]' : 'overflow-hidden'
+      }`}
     >
-      <SectionBackdrop variant="join" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <SectionBackdrop variant="join" />
+      </div>
 
-      <div className="relative z-10 mx-auto max-w-content px-4 sm:px-6 lg:px-8">
+      {/* Full-screen blurred backdrop directly inside #join (sits behind z-30 card, above Navbar z-50) */}
+      <AnimatePresence>
+        {isPresenting ? (
+          <motion.div
+            key="qr-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.01 : 0.28, ease: 'easeOut' }}
+            onClick={closePresentation}
+            aria-hidden="true"
+            className="fixed inset-0 z-20 hidden cursor-pointer bg-navy/60 backdrop-blur-md lg:block"
+          >
+            <p className="pointer-events-none fixed inset-x-0 bottom-6 text-center text-sm font-medium text-white/85">
+              {t('join.presentQrCloseHint')}
+            </p>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      {/* Omit z-index on container so only the existing QR card elevates above the z-20 backdrop */}
+      <div className="relative mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
-          <Reveal direction="left" className="flex flex-col items-center">
+          <Reveal direction="left" className="relative z-10 flex flex-col items-center">
             <h2 className="text-balance text-2xl font-bold tracking-tight text-navy sm:text-4xl">
               {t('join.title')}
             </h2>
             <div className="mt-4 h-1 w-12 rounded-full bg-accent" aria-hidden="true" />
           </Reveal>
 
-          <Reveal direction="right" delay={0.06}>
+          <Reveal direction="right" delay={0.06} className="relative z-10">
             <p className="mt-5 max-w-[58ch] text-pretty text-base text-body sm:text-lg">
               {t('join.subtitle')}
             </p>
@@ -176,7 +173,7 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
             {/* Orbital animated circle dead-center behind the QR widget */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center"
             >
               <div
                 style={{
@@ -189,7 +186,7 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
 
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center"
             >
               <svg
                 viewBox="0 0 800 800"
@@ -226,23 +223,31 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
               </svg>
             </div>
 
-            <Reveal direction="left" delay={0.08} className="relative z-10">
-              <div
-                ref={inlineCardRef}
-                className={
-                  isOverlayMounted ? 'pointer-events-none opacity-0' : 'opacity-100'
-                }
-              >
-                <QrCodeCard
-                  caption={t('join.qrCaption')}
-                  ariaLabel={t('join.qrAriaLabel')}
-                  onNavigateRegister={onNavigateRegister}
-                />
+            {/* Single persistent QR card: elevates above z-20 backdrop and scales smoothly to 70% */}
+            <Reveal direction="left" delay={0.08} className={`relative ${isOverlayActive ? 'z-30' : 'z-10'}`}>
+              <div ref={slotRef}>
+                <motion.div
+                  animate={isPresenting ? transform : { x: 0, y: 0, scale: 1 }}
+                  transition={{ duration: animDuration, ease: [0.22, 1, 0.36, 1] }}
+                  onAnimationComplete={() => {
+                    if (overlayPhase === 'closing') {
+                      setOverlayPhase('closed');
+                      setTransform({ x: 0, y: 0, scale: 1 });
+                    }
+                  }}
+                >
+                  <QrCodeCard
+                    caption={t('join.qrCaption')}
+                    ariaLabel={t('join.qrAriaLabel')}
+                    onNavigateRegister={onNavigateRegister}
+                    isPresented={isPresenting}
+                  />
+                </motion.div>
               </div>
             </Reveal>
           </div>
 
-          <Reveal direction="right" delay={0.08}>
+          <Reveal direction="right" delay={0.08} className="relative z-10">
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:mt-9">
               <a
                 href={SITE_CONFIG.routes.register}
@@ -256,10 +261,11 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
                 <ArrowIcon className="h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
               </a>
 
-              {/* PC-only button: grows the existing QR card smoothly to 70% of the screen */}
+              {/* PC-only button: scales the existing QR widget smoothly to 70% of the screen */}
               <button
                 type="button"
                 onClick={startPresentation}
+                aria-pressed={isPresenting}
                 className="hidden min-h-[54px] items-center justify-center gap-2.5 rounded-2xl border border-navy/20 bg-navy-tint/60 px-7 py-4 text-base font-bold text-navy transition-[transform,background-color,color,border-color] duration-200 hover:-translate-y-0.5 hover:border-navy hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex"
               >
                 <Maximize2 className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -269,74 +275,6 @@ export function JoinUs({ sectionRef, onNavigateRegister }: JoinUsProps) {
           </Reveal>
         </div>
       </div>
-
-      {/* PC-only Enlarged Existing QR Card Transition (grows from exact card box to 70% viewport & shrinks back) */}
-      {typeof document !== 'undefined' && isOverlayMounted && fromRect && toRect
-        ? createPortal(
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('join.presentQrTitle')}
-              className="fixed inset-0 z-[80] hidden lg:block"
-            >
-              {/* Blurred Backdrop — clicking anywhere on empty space shrinks the card back */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: isExpanded ? 1 : 0 }}
-                transition={{ duration: animDuration * 0.85, ease: 'easeOut' }}
-                onClick={closePresentation}
-                className="absolute inset-0 cursor-pointer bg-navy/60 backdrop-blur-md"
-              />
-
-              {/* Subtle close instruction at bottom of blurred screen */}
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: isExpanded ? 1 : 0 }}
-                transition={{ duration: animDuration * 0.8 }}
-                className="pointer-events-none fixed inset-x-0 bottom-6 text-center text-sm font-medium text-white/85"
-              >
-                {t('join.presentQrCloseHint')}
-              </motion.p>
-
-              {/* The growing/shrinking white QR card itself */}
-              <motion.div
-                initial={fromRect}
-                animate={isExpanded ? toRect : fromRect}
-                transition={{ duration: animDuration, ease: [0.22, 1, 0.36, 1] }}
-                onAnimationComplete={() => {
-                  if (overlayPhase === 'opening') {
-                    setOverlayPhase('open');
-                  } else if (overlayPhase === 'closing') {
-                    setOverlayPhase('closed');
-                    clonedSvgRef.current = null;
-                  }
-                }}
-                onClick={(e) => e.stopPropagation()}
-                className="fixed flex cursor-default flex-col items-center justify-between rounded-3xl border border-accent/55 bg-white p-6 shadow-[0_28px_80px_rgba(12,49,101,0.38)] sm:p-8"
-              >
-                {/* Synchronous cloned vector QR slot (fallback to JoinQrGraphic if SVG wasn't cached yet) */}
-                <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
-                  {clonedSvgRef.current ? (
-                    <div
-                      ref={portalQrHostRef}
-                      aria-hidden="true"
-                      className="h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] overflow-hidden rounded-2xl bg-white [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
-                    />
-                  ) : (
-                    <div className="h-[min(100cqw,100cqh)] w-[min(100cqw,100cqh)] overflow-hidden rounded-2xl bg-white">
-                      <JoinQrGraphic fluid />
-                    </div>
-                  )}
-                </div>
-
-                <span className="mt-4 inline-flex shrink-0 items-center gap-2 text-base font-bold text-navy sm:text-xl">
-                  <span>{t('join.presentQrTitle')}</span>
-                </span>
-              </motion.div>
-            </div>,
-            document.body
-          )
-        : null}
     </section>
   );
 }
