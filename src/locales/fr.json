@@ -150,7 +150,10 @@
     "subtitle": "Inscrivez-vous dès maintenant et développez vos compétences au sein de l’Economics and Knowledge Club.",
     "qrCaption": "Scannez le code ou cliquez pour vous inscrire",
     "qrAriaLabel": "Ouvrir le formulaire d’inscription de l’Economics and Knowledge Club",
-    "ctaButton": "S’inscrire maintenant"
+    "ctaButton": "S’inscrire maintenant",
+    "presentQrButton": "Présenter le code QR",
+    "presentQrTitle": "Scannez pour rejoindre le club",
+    "presentQrCloseHint": "Cliquez n’importe où à l’extérieur pour fermer"
   },
   "footer": {
     "clubNamePrimary": "Economics and Knowledge Club",

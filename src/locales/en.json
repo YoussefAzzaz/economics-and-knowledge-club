@@ -150,7 +150,10 @@
     "subtitle": "Register today and start building practical skills with the Economics and Knowledge Club.",
     "qrCaption": "Scan the QR code or click to register",
     "qrAriaLabel": "Open the Economics and Knowledge Club registration form",
-    "ctaButton": "Register Now"
+    "ctaButton": "Register Now",
+    "presentQrButton": "Present QR Code",
+    "presentQrTitle": "Scan to Join the Club",
+    "presentQrCloseHint": "Click anywhere outside to close"
   },
   "footer": {
     "clubNamePrimary": "Economics and Knowledge Club",
