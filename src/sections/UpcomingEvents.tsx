@@ -27,11 +27,11 @@ import {
   Rocket,
 } from 'lucide-react';
 import {
-  UPCOMING_EVENTS,
   type ClubEvent,
   type EventIconKey,
   type SupportedLanguage,
 } from '../data/events';
+import { fetchEventsFromSheet, getCachedEvents } from '../services/eventsApi';
 import { Reveal } from '../components/Reveal';
 
 const EVENT_ICON_MAP: Record<EventIconKey, typeof BriefcaseBusiness> = {
@@ -286,12 +286,14 @@ function SpinRingEventCard({
 }
 
 interface EventsSpinRingBodyProps {
+  events: ClubEvent[];
   direction: 'rtl' | 'ltr';
   lang: SupportedLanguage;
   prefersReducedMotion: boolean;
 }
 
 function EventsSpinRingBody({
+  events,
   direction,
   lang,
   prefersReducedMotion,
@@ -299,7 +301,7 @@ function EventsSpinRingBody({
   const { t } = useTranslation();
   const isRtl = direction === 'rtl';
   const dirMul: 1 | -1 = isRtl ? -1 : 1;
-  const count = UPCOMING_EVENTS.length;
+  const count = events.length;
 
   const stageRef = useRef<HTMLDivElement>(null);
   const stageInView = useInView(stageRef, { amount: 0.3 });
@@ -453,7 +455,7 @@ function EventsSpinRingBody({
     }
   };
 
-  const activeEvent = UPCOMING_EVENTS[activeIndex];
+  const activeEvent = events[activeIndex] ?? events[0];
   const PrevArrow = isRtl ? ArrowRight : ArrowLeft;
   const NextArrow = isRtl ? ArrowLeft : ArrowRight;
 
@@ -574,7 +576,7 @@ function EventsSpinRingBody({
           className="absolute left-1/2 top-1/2"
           style={{ transformStyle: 'preserve-3d', width: 0, height: 0 }}
         >
-          {UPCOMING_EVENTS.map((event, idx) => {
+          {events.map((event, idx) => {
             let cycDiff = wrapIndex(idx - activeIndex + count / 2, count) - count / 2;
             if (Math.abs(cycDiff) > count / 2) {
               cycDiff = cycDiff > 0 ? cycDiff - count : cycDiff + count;
@@ -671,6 +673,19 @@ export function UpcomingEvents() {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const lang = ((i18n.resolvedLanguage as SupportedLanguage) || 'ar') as SupportedLanguage;
   const direction = lang === 'ar' ? 'rtl' : 'ltr';
+  const [events, setEvents] = useState<ClubEvent[]>(() => getCachedEvents());
+
+  useEffect(() => {
+    let active = true;
+    void fetchEventsFromSheet().then((result) => {
+      if (active && result.events.length > 0) {
+        setEvents(result.events);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section
@@ -760,7 +775,8 @@ export function UpcomingEvents() {
       {/* Main Content Frame */}
       <div className="relative z-10 w-full py-6 sm:py-8">
         <EventsSpinRingBody
-          key={direction}
+          key={`${direction}-${events.length}`}
+          events={events}
           direction={direction}
           lang={lang}
           prefersReducedMotion={prefersReducedMotion}

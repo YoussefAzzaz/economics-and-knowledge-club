@@ -354,6 +354,63 @@
       "preferredRoles": "الأدوار المفضلة",
       "thoughts": "أفكار أو أسئلة إضافية",
       "none": "—"
+    },
+    "tabs": {
+      "applications": "طلبات الانضمام",
+      "events": "الفعاليات القادمة"
+    },
+    "events": {
+      "sectionTitle": "إدارة الفعاليات القادمة",
+      "sectionSubtitle": "أضف فعاليات جديدة أو عدّل الفعاليات الحالية مباشرة في جدول Google Sheets، وستظهر تلقائيًا في الصفحة الرئيسية.",
+      "redeployBanner": "لربط تعديلات الفعاليات مباشرة مع تبويب Events في جدول Google Sheets لكل الزوار، انسخ كود google-apps-script/Code.gs المحدّث وأعد نشره في Apps Script. تُحفظ التعديلات حاليًا محليًا في هذا المتصفح للمعاينة.",
+      "addBtn": "إضافة فعالية جديدة",
+      "editBtn": "تعديل",
+      "deleteBtn": "حذف",
+      "confirmDeleteTitle": "تأكيد حذف الفعالية",
+      "confirmDeleteBody": "هل أنت متأكد من حذف فعالية «{{title}}»؟ سيتم إزالتها من الصفحة الرئيسية ومن جدول البيانات.",
+      "confirmDeleteBtn": "نعم، احذف الفعالية",
+      "cancelBtn": "إلغاء",
+      "searchPlaceholder": "ابحث في الفعاليات بالعنوان أو الوصف…",
+      "showing": "عرض {{count}} من أصل {{total}} فعالية",
+      "exportExcel": "تصدير جدول الفعاليات",
+      "empty": "لا توجد فعاليات مطابقة حاليًا.",
+      "stats": {
+        "total": "إجمالي الفعاليات",
+        "featured": "فعاليات مميزة",
+        "open": "مفتوحة للجميع",
+        "registration": "بالتسجيل المسبق"
+      },
+      "savedLive": "تم حفظ الفعالية وتحديث جدول Google Sheets بنجاح.",
+      "savedLocal": "تم حفظ الفعالية محليًا للمعاينة. أعد نشر Code.gs لمزامنتها في Google Sheets.",
+      "deletedLive": "تم حذف الفعالية من جدول Google Sheets بنجاح.",
+      "deletedLocal": "تم حذف الفعالية محليًا للمعاينة.",
+      "saveFailed": "تعذر حفظ الفعالية. يرجى المحاولة مرة أخرى.",
+      "deleteFailed": "تعذر حذف الفعالية. يرجى المحاولة مرة أخرى.",
+      "modal": {
+        "addTitle": "إضافة فعالية جديدة",
+        "editTitle": "تعديل الفعالية",
+        "iconLabel": "أيقونة الفعالية",
+        "accessLabel": "نوع الحضور",
+        "featuredLabel": "تمييز كحدث مميز (شارة «حدث مميز»)",
+        "keepUntranslatedLabel": "الإبقاء على العنوان العربي كما هو في الفرنسية والإنجليزية",
+        "langHint": "العربية مطلوبة. إذا تركت الفرنسية أو الإنجليزية فارغة، يُستخدم النص العربي تلقائيًا.",
+        "titleLabel": "عنوان الفعالية",
+        "titlePlaceholderAr": "مثال: ورشة تحليل البيانات الاقتصادية",
+        "titlePlaceholderFr": "Ex. : Atelier d’analyse de données économiques",
+        "titlePlaceholderEn": "e.g., Economic Data Analysis Workshop",
+        "descriptionLabel": "وصف الفعالية",
+        "descriptionPlaceholderAr": "وصف مختصر وواضح من سطرين عن محتوى الفعالية…",
+        "descriptionPlaceholderFr": "Brève description claire du contenu de l’événement…",
+        "descriptionPlaceholderEn": "Short, concrete summary of what participants will gain…",
+        "dateLabel": "تاريخ الفعالية أو الحالة",
+        "datePlaceholderAr": "قريبًا (أو مثلًا: 15 ماي 2026)",
+        "datePlaceholderFr": "Bientôt (ou ex. : 15 mai 2026)",
+        "datePlaceholderEn": "Coming soon (or e.g., May 15, 2026)",
+        "titleRequiredError": "يرجى إدخال عنوان الفعالية باللغة العربية.",
+        "descriptionRequiredError": "يرجى إدخال وصف مختصر للفعالية باللغة العربية.",
+        "saveBtn": "حفظ الفعالية",
+        "savingBtn": "جارٍ الحفظ…"
+      }
     }
   }
 }

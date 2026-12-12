@@ -354,6 +354,63 @@
       "preferredRoles": "Preferred Roles",
       "thoughts": "Thoughts & Questions",
       "none": "—"
+    },
+    "tabs": {
+      "applications": "Applications",
+      "events": "Upcoming Events"
+    },
+    "events": {
+      "sectionTitle": "Manage Upcoming Events",
+      "sectionSubtitle": "Add new events or edit existing ones directly in your Google Sheet—updates appear automatically in the homepage carousel.",
+      "redeployBanner": "To sync events directly to the Events tab in Google Sheets for all visitors, paste the updated google-apps-script/Code.gs into Apps Script and deploy a new version. Changes are currently saved locally in this browser for testing.",
+      "addBtn": "Add New Event",
+      "editBtn": "Edit",
+      "deleteBtn": "Delete",
+      "confirmDeleteTitle": "Confirm Event Deletion",
+      "confirmDeleteBody": "Are you sure you want to delete “{{title}}”? It will be removed from the carousel and your Google Sheet.",
+      "confirmDeleteBtn": "Delete Event",
+      "cancelBtn": "Cancel",
+      "searchPlaceholder": "Search events by title or description…",
+      "showing": "Showing {{count}} of {{total}} events",
+      "exportExcel": "Export Excel",
+      "empty": "No events match your current search.",
+      "stats": {
+        "total": "Total Events",
+        "featured": "Featured Events",
+        "open": "Open to All",
+        "registration": "Registration Required"
+      },
+      "savedLive": "Event saved and synced to Google Sheets.",
+      "savedLocal": "Event saved locally for preview. Redeploy Code.gs to sync it to Google Sheets.",
+      "deletedLive": "Event removed from Google Sheets.",
+      "deletedLocal": "Event removed locally for preview.",
+      "saveFailed": "Could not save the event. Please try again.",
+      "deleteFailed": "Could not delete the event. Please try again.",
+      "modal": {
+        "addTitle": "Add New Event",
+        "editTitle": "Edit Event",
+        "iconLabel": "Event Icon",
+        "accessLabel": "Access Type",
+        "featuredLabel": "Mark as Featured Event (“Featured” badge)",
+        "keepUntranslatedLabel": "Keep Arabic title unchanged across French & English",
+        "langHint": "Arabic is required. Any blank French or English fields automatically fall back to the Arabic text.",
+        "titleLabel": "Event Title",
+        "titlePlaceholderAr": "مثال: ورشة تحليل البيانات الاقتصادية",
+        "titlePlaceholderFr": "Ex. : Atelier d’analyse de données économiques",
+        "titlePlaceholderEn": "e.g., Economic Data Analysis Workshop",
+        "descriptionLabel": "Event Description",
+        "descriptionPlaceholderAr": "وصف مختصر وواضح عن محتوى الفعالية…",
+        "descriptionPlaceholderFr": "Brève description claire du contenu de l’événement…",
+        "descriptionPlaceholderEn": "Short, concrete summary of what participants will gain…",
+        "dateLabel": "Date or Status Label",
+        "datePlaceholderAr": "قريبًا (أو مثلًا: 15 ماي 2026)",
+        "datePlaceholderFr": "Bientôt (ou ex. : 15 mai 2026)",
+        "datePlaceholderEn": "Coming soon (or e.g., May 15, 2026)",
+        "titleRequiredError": "Please enter the event title in Arabic.",
+        "descriptionRequiredError": "Please enter a short description in Arabic.",
+        "saveBtn": "Save Event",
+        "savingBtn": "Saving…"
+      }
     }
   }
 }

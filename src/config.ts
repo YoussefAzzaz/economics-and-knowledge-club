@@ -34,6 +34,7 @@ export const SITE_CONFIG = {
      * Deployed Google Apps Script Web App URL (ending in /exec).
      */
     appsScriptUrl:
+      (import.meta.env.VITE_APPS_SCRIPT_URL as string | undefined) ||
       'https://script.google.com/macros/s/AKfycbwZNrTxEipy3T5SvVJhM6rGj4E77N7ri3aPHekBceN7zCyoiFlj2HsLl1aYjO8C4TlM/exec',
   },
   registrationFormUrl: 'https://forms.gle/PfwVP89g9zH2snDP9',

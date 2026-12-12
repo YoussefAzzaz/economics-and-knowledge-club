@@ -5,6 +5,7 @@ import writeXlsxFile, { type Row } from 'write-excel-file/browser';
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -26,9 +27,15 @@ import {
 } from 'lucide-react';
 import { SITE_CONFIG, toAppUrl } from '../config';
 import { BrandLogo } from '../components/BrandLogo';
+import { EventsManagerPanel } from '../components/EventsManagerPanel';
 import { HeroBackground } from '../components/HeroBackground';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
-import type { SupportedLanguage } from '../data/events';
+import type { ClubEvent, SupportedLanguage } from '../data/events';
+import {
+  fetchEventsFromSheet,
+  getCachedEvents,
+  type EventsSyncMode,
+} from '../services/eventsApi';
 import {
   formatFacultySpeciality,
   getFacultySpecialitySearchText,
@@ -151,6 +158,28 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedRecord, setSelectedRecord] = useState<SubmissionRecord | null>(null);
 
+  const [activeSection, setActiveSection] = useState<'applications' | 'events'>('applications');
+  const [eventsList, setEventsList] = useState<ClubEvent[]>(() => getCachedEvents());
+  const [eventsMode, setEventsMode] = useState<EventsSyncMode>(
+    isAppsScriptConfigured() ? 'redeploy_required' : 'local'
+  );
+  const [eventsRefreshing, setEventsRefreshing] = useState(false);
+
+  const loadEvents = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setEventsRefreshing(true);
+    }
+    try {
+      const result = await fetchEventsFromSheet();
+      setEventsList(result.events);
+      setEventsMode(result.mode);
+    } finally {
+      if (isRefresh) {
+        setEventsRefreshing(false);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     document.title = t('dashboard.pageTitle');
   }, [t, lang]);
@@ -172,6 +201,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
         setSubmissions(result.submissions);
         setActiveKey(keyToUse);
         setUnlocked(true);
+        void loadEvents(false);
         try {
           sessionStorage.setItem(LEADER_SESSION_KEY, keyToUse);
         } catch {
@@ -195,7 +225,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
         setRefreshing(false);
       }
     },
-    [t]
+    [t, loadEvents]
   );
 
   // Restore unlocked dashboard cleanly on reload within the same tab session
@@ -703,6 +733,76 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
           </motion.section>
         ) : (
           <div className="space-y-5">
+            {/* Admin Section Switcher: Applications vs Upcoming Events */}
+            <nav
+              aria-label={t('dashboard.title')}
+              className="inline-flex w-full flex-wrap items-center gap-2 rounded-2xl border border-navy/10 bg-white p-2 shadow-[0_6px_22px_rgba(12,49,101,0.06)] sm:w-auto"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveSection('applications')}
+                className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:flex-initial sm:px-5 ${
+                  activeSection === 'applications'
+                    ? 'bg-navy text-white shadow-sm'
+                    : 'text-navy hover:bg-navy-tint/70'
+                }`}
+              >
+                <Users className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>{t('dashboard.tabs.applications')}</span>
+                <span
+                  className={`inline-flex min-w-[24px] items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
+                    activeSection === 'applications'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-navy-tint text-navy'
+                  }`}
+                >
+                  {totalCount}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSection('events')}
+                className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:flex-initial sm:px-5 ${
+                  activeSection === 'events'
+                    ? 'bg-navy text-white shadow-sm'
+                    : 'text-navy hover:bg-navy-tint/70'
+                }`}
+              >
+                <CalendarDays className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>{t('dashboard.tabs.events')}</span>
+                <span
+                  className={`inline-flex min-w-[24px] items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
+                    activeSection === 'events'
+                      ? 'bg-accent text-navy'
+                      : 'bg-navy-tint text-navy'
+                  }`}
+                >
+                  {eventsList.length}
+                </span>
+              </button>
+            </nav>
+
+            {activeSection === 'events' ? (
+              <EventsManagerPanel
+                events={eventsList}
+                eventsMode={eventsMode}
+                refreshing={eventsRefreshing}
+                activeKey={activeKey}
+                lang={lang}
+                onRefresh={() => void loadEvents(true)}
+                onLock={handleLock}
+                onAuthExpired={() => {
+                  handleLock();
+                  setAuthError(t('dashboard.login.invalidPasscode'));
+                }}
+                onEventsUpdated={(nextEvents, nextMode) => {
+                  setEventsList(nextEvents);
+                  setEventsMode(nextMode);
+                }}
+              />
+            ) : (
+              <>
             {dataMode === 'local' ? (
               <div className="flex items-start gap-3 rounded-2xl border border-accent/50 bg-white px-5 py-4 text-sm font-medium text-navy shadow-[0_6px_20px_rgba(12,49,101,0.06)]">
                 <FileSpreadsheet
@@ -1225,6 +1325,8 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                   </nav>
                 </div>
               </section>
+            )}
+              </>
             )}
           </div>
         )}
