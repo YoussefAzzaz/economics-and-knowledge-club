@@ -76,6 +76,19 @@ export const FAQ_ITEMS: FaqItem[] = [
     },
   },
   {
+    id: 'club-vs-organization',
+    question: {
+      ar: 'ما الفرق بين النادي العلمي والمنظمة الطلابية؟',
+      fr: 'Quelle est la différence entre un club scientifique et une organisation estudiantine ?',
+      en: 'What is the difference between a scientific club and a student organization?',
+    },
+    answer: {
+      ar: 'النادي العلمي يركز على التكوين الأكاديمي والمهني وتطوير مهارات الطلبة عبر المحاضرات والورشات والتظاهرات العلمية، بينما تُعنى المنظمات الطلابية بالتمثيل النقابي والدفاع عن الحقوق البيداغوجية والاجتماعية للطلبة أمام الإدارة.',
+      fr: 'Un club scientifique se concentre sur la formation académique et professionnelle ainsi que le développement des compétences à travers des conférences, ateliers et événements scientifiques. Les organisations estudiantines, quant à elles, assurent un rôle syndical de représentation et de défense des droits pédagogiques et sociaux des étudiants auprès de l’administration.',
+      en: 'A scientific club focuses on academic and professional growth, building practical skills through lectures, workshops, and scientific or entrepreneurship events. Student organizations (unions), on the other hand, focus on student representation and advocating for students’ pedagogical and social rights with the university administration.',
+    },
+  },
+  {
     id: 'stay-updated',
     question: {
       ar: 'كيف أتابع جديد النادي؟',
