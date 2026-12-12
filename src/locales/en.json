@@ -173,6 +173,12 @@
       "doneBody": "Thank you for registering for “{{title}}”. Your request has been recorded, and you will be notified once accepted.",
       "doneClose": "Back to Events"
     },
+    "directPage": {
+      "loading": "Loading event details…",
+      "notFoundTitle": "Event Not Found",
+      "notFoundBody": "We could not find this event. It may have been removed or its link may have changed.",
+      "finishedNotice": "This event has already ended. Thank you to everyone who joined, and stay tuned for upcoming activities."
+    },
     "controls": {
       "prev": "Previous event",
       "next": "Next event",
@@ -406,6 +412,18 @@
       "editBtn": "Edit",
       "deleteBtn": "Delete",
       "registrationsBtn": "Registrations ({{count}})",
+      "qrBtn": "QR Code",
+      "qr": {
+        "modalSubtitle": "Direct Event QR Code",
+        "qrAriaLabel": "Direct registration QR code for {{title}}",
+        "scanHint": "Scanning this code takes students straight to this event's registration form.",
+        "directLinkLabel": "Direct Event Link",
+        "copyLink": "Copy Link",
+        "copied": "Copied!",
+        "downloadPng": "Download PNG",
+        "downloadSvg": "Download SVG",
+        "openDirectPage": "Open Event Form Page"
+      },
       "confirmDeleteTitle": "Confirm Event Deletion",
       "confirmDeleteBody": "Are you sure you want to delete “{{title}}”? It will be removed from the carousel and your Google Sheet.",
       "confirmDeleteBtn": "Delete Event",

@@ -279,9 +279,9 @@ function SpinRingEventCard({
             aria-hidden="true"
             className="mb-2.5 h-px w-full bg-gradient-to-r from-navy/15 via-navy/5 to-transparent"
           />
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
             <span
-              className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold sm:px-3.5 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold sm:px-3.5 sm:py-1.5 sm:text-xs ${
                 event.accessType === 'open'
                   ? 'border border-white/80 bg-white/85 text-navy'
                   : 'border border-navy/25 bg-navy/10 text-navy'
@@ -290,16 +290,14 @@ function SpinRingEventCard({
               {accessLabel}
             </span>
 
-            {isFront ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-navy transition-transform duration-200 group-hover:translate-x-0.5 sm:text-xs">
-                <span>
-                  {isOpenForRegistration
-                    ? t('events.cardAction.register')
-                    : t('events.cardAction.details')}
-                </span>
-                <ActionArrow className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-navy transition-transform duration-200 group-hover:translate-x-0.5 sm:text-xs">
+              <span>
+                {isOpenForRegistration
+                  ? t('events.cardAction.register')
+                  : t('events.cardAction.details')}
               </span>
-            ) : null}
+              <ActionArrow className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+            </span>
           </div>
         </div>
       </div>

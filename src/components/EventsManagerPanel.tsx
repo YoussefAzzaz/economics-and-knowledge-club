@@ -24,6 +24,7 @@ import {
   Pencil,
   Plus,
   Presentation,
+  QrCode,
   RefreshCw,
   Rocket,
   RotateCcw,
@@ -61,6 +62,7 @@ import {
   type EventsSyncMode,
 } from '../services/eventsApi';
 import { LeaderAuthError } from '../services/registrationApi';
+import { EventQrModal } from './EventQrModal';
 
 const EVENT_ICON_MAP: Record<EventIconKey, typeof BriefcaseBusiness> = {
   briefcase: BriefcaseBusiness,
@@ -237,6 +239,9 @@ export function EventsManagerPanel({
 
   // Delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState<ClubEvent | null>(null);
+
+  // Per-event QR code modal state
+  const [qrTarget, setQrTarget] = useState<ClubEvent | null>(null);
 
   // Per-event registrations drill-down state
   const [activeRegsEventId, setActiveRegsEventId] = useState<string | null>(null);
@@ -813,6 +818,15 @@ export function EventsManagerPanel({
 
             <button
               type="button"
+              onClick={() => setQrTarget(activeRegsEvent)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-navy/15 bg-white px-3.5 py-2 text-xs font-bold text-navy transition-colors hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+            >
+              <QrCode className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>{t('dashboard.events.qrBtn')}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => void loadRegistrationsForEvent(activeRegsEvent.id)}
               disabled={regsLoading}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-navy/15 bg-navy-tint/60 px-3.5 py-2 text-xs font-semibold text-navy hover:bg-navy-tint disabled:opacity-60 sm:text-sm"
@@ -1115,6 +1129,7 @@ export function EventsManagerPanel({
           </div>
         ) : null}
 
+        {qrTarget ? <EventQrModal event={qrTarget} onClose={() => setQrTarget(null)} /> : null}
         {renderToast()}
       </div>
     );
@@ -1407,7 +1422,7 @@ export function EventsManagerPanel({
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-navy-tint pt-4">
-                  <div>
+                  <div className="flex flex-wrap items-center gap-2">
                     {showRegsButton ? (
                       <button
                         type="button"
@@ -1420,6 +1435,15 @@ export function EventsManagerPanel({
                         </span>
                       </button>
                     ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => setQrTarget(ev)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3.5 py-2 text-xs font-bold text-navy transition-colors hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
+                    >
+                      <QrCode className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      <span>{t('dashboard.events.qrBtn')}</span>
+                    </button>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -1885,6 +1909,7 @@ export function EventsManagerPanel({
         </div>
       ) : null}
 
+      {qrTarget ? <EventQrModal event={qrTarget} onClose={() => setQrTarget(null)} /> : null}
       {renderToast()}
     </div>
   );

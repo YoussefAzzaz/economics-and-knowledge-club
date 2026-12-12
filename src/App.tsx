@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'framer-motion';
-import { SITE_CONFIG, stripBasePath, toAppUrl } from './config';
+import {
+  extractEventIdFromLocation,
+  SITE_CONFIG,
+  stripBasePath,
+  toAppUrl,
+} from './config';
 import { Navbar } from './components/Navbar';
 import { CursorTheme } from './components/CursorTheme';
 import { StickyJoinButton } from './components/StickyJoinButton';
@@ -15,6 +20,7 @@ import { JoinUs } from './sections/JoinUs';
 import { Footer } from './sections/Footer';
 import { RegisterPage } from './pages/RegisterPage';
 import { LeaderDashboardPage } from './pages/LeaderDashboardPage';
+import { EventRegisterPage } from './pages/EventRegisterPage';
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -24,12 +30,14 @@ export function App() {
   const [routePath, setRoutePath] = useState<string>(() =>
     stripBasePath(window.location.pathname)
   );
+  const [routeSearch, setRouteSearch] = useState<string>(() => window.location.search);
   const [heroInView, setHeroInView] = useState(true);
   const [joinInView, setJoinInView] = useState(false);
 
   useEffect(() => {
     const handlePopState = () => {
       setRoutePath(stripBasePath(window.location.pathname));
+      setRouteSearch(window.location.search);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -38,10 +46,11 @@ export function App() {
   const navigate = useCallback((targetPath: string, hash?: string) => {
     const normalized = stripBasePath(targetPath);
     const nextUrl = toAppUrl(normalized, hash);
-    if (window.location.pathname + window.location.hash !== nextUrl) {
+    if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
       window.history.pushState({}, '', nextUrl);
     }
     setRoutePath(normalized);
+    setRouteSearch('');
 
     if (normalized === SITE_CONFIG.routes.home && hash) {
       window.requestAnimationFrame(() => {
@@ -113,6 +122,19 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <CursorTheme />
         <LeaderDashboardPage onNavigateHome={() => navigate(SITE_CONFIG.routes.home)} />
+      </MotionConfig>
+    );
+  }
+
+  const directEventId = extractEventIdFromLocation(routePath, routeSearch);
+  if (directEventId) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <CursorTheme />
+        <EventRegisterPage
+          eventId={directEventId}
+          onNavigateHome={() => navigate(SITE_CONFIG.routes.home)}
+        />
       </MotionConfig>
     );
   }

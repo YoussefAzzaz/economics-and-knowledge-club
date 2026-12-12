@@ -173,6 +173,12 @@
       "doneBody": "Merci pour votre inscription à « {{title}} ». Votre demande a bien été transmise et vous serez informé(e) dès validation.",
       "doneClose": "Retour aux événements"
     },
+    "directPage": {
+      "loading": "Chargement des détails de l’événement…",
+      "notFoundTitle": "Événement introuvable",
+      "notFoundBody": "Impossible de trouver cet événement. Il a peut-être été supprimé ou son lien a changé.",
+      "finishedNotice": "Cet événement est terminé. Merci à tous les participants et suivez-nous pour les prochains rendez-vous."
+    },
     "controls": {
       "prev": "Événement précédent",
       "next": "Événement suivant",
@@ -406,6 +412,18 @@
       "editBtn": "Modifier",
       "deleteBtn": "Supprimer",
       "registrationsBtn": "Inscrits ({{count}})",
+      "qrBtn": "Code QR",
+      "qr": {
+        "modalSubtitle": "Code QR direct de l’événement",
+        "qrAriaLabel": "Code QR d’inscription directe pour {{title}}",
+        "scanHint": "En scannant ce code, les étudiants accèdent directement au formulaire de cet événement.",
+        "directLinkLabel": "Lien direct de l’événement",
+        "copyLink": "Copier le lien",
+        "copied": "Copié !",
+        "downloadPng": "Télécharger PNG",
+        "downloadSvg": "Télécharger SVG",
+        "openDirectPage": "Ouvrir la page de l’événement"
+      },
       "confirmDeleteTitle": "Confirmer la suppression",
       "confirmDeleteBody": "Voulez-vous vraiment supprimer « {{title}} » ? L’événement sera retiré du site et de la feuille de calcul.",
       "confirmDeleteBtn": "Supprimer l’événement",
