@@ -271,7 +271,7 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
 
               <h1
                 translate={event.keepTitleUntranslated ? 'no' : undefined}
-                className="mt-4 text-balance text-2xl font-bold leading-snug text-white sm:text-3xl"
+                className="mt-4 break-words text-balance text-2xl font-bold leading-snug text-white sm:text-3xl"
               >
                 {event.title[lang]}
               </h1>
@@ -342,7 +342,7 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
                     />
                     <span>{t('events.detail.location')}</span>
                   </div>
-                  <p className="mt-1.5 text-sm font-bold leading-snug text-navy">{locationLabel}</p>
+                  <p className="mt-1.5 break-words text-sm font-bold leading-snug text-navy">{locationLabel}</p>
                 </div>
 
                 {isSeatLimited ? (
@@ -374,7 +374,7 @@ export function EventRegisterPage({ eventId, onNavigateHome }: EventRegisterPage
                 <h2 className="text-xs font-bold uppercase tracking-wide text-navy-light">
                   {t('events.detail.descriptionHeading')}
                 </h2>
-                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-body sm:text-base">
+                <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-body sm:text-base">
                   {event.description[lang]}
                 </p>
               </div>

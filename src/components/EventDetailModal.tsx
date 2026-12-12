@@ -234,7 +234,7 @@ export function EventDetailModal({
           <h2
             id="public-event-modal-title"
             translate={event.keepTitleUntranslated ? 'no' : undefined}
-            className="mt-4 text-balance text-xl font-bold leading-snug text-white sm:text-2xl"
+            className="mt-4 break-words text-balance text-xl font-bold leading-snug text-white sm:text-2xl"
           >
             {event.title[lang]}
           </h2>
@@ -261,7 +261,7 @@ export function EventDetailModal({
                 <MapPin className="h-4 w-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
                 <span>{t('events.detail.location')}</span>
               </div>
-              <p className="mt-1.5 text-sm font-bold leading-snug text-navy">{locationLabel}</p>
+              <p className="mt-1.5 break-words text-sm font-bold leading-snug text-navy">{locationLabel}</p>
             </div>
 
             {isSeatLimited ? (
@@ -289,7 +289,7 @@ export function EventDetailModal({
             <h3 className="text-xs font-bold uppercase tracking-wide text-navy-light">
               {t('events.detail.descriptionHeading')}
             </h3>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-body sm:text-base">
+            <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-body sm:text-base">
               {event.description[lang]}
             </p>
           </div>

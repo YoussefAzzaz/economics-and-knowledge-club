@@ -234,63 +234,63 @@ function SpinRingEventCard({
         className="pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full border border-white/45 bg-white/15"
       />
 
-      <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
-        <div>
-          {/* Top bar: Circular Icon + Status Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span
-              aria-hidden="true"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/75 bg-white/65 text-navy shadow-sm sm:h-10 sm:w-10"
-            >
-              <IconComponent className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={1.75} />
-            </span>
+      <div className="relative flex h-full flex-col p-4 sm:p-5">
+        {/* Top bar: Circular Icon + Single-Row Status & Date Pills */}
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/75 bg-white/65 text-navy shadow-sm sm:h-10 sm:w-10"
+          >
+            <IconComponent className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={1.75} />
+          </span>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {isOpenForRegistration ? (
-                <span className="inline-flex items-center rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-bold text-white sm:px-3 sm:py-1 sm:text-xs">
-                  {t('events.badges.openForRegistration')}
-                </span>
-              ) : event.featured ? (
-                <span className="inline-flex items-center rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-semibold text-white sm:px-3 sm:py-1 sm:text-xs">
-                  {t('events.badges.featured')}
-                </span>
-              ) : null}
-              <span className="inline-flex items-center rounded-full border border-white/70 bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-navy sm:px-3 sm:py-1 sm:text-xs">
-                {dateLabel}
+          <div className="flex min-w-0 items-center justify-end gap-1.5">
+            {isOpenForRegistration ? (
+              <span className="inline-flex min-w-0 items-center rounded-full bg-navy px-2.5 py-0.5 text-[10.5px] font-bold text-white sm:px-2.5 sm:py-1 sm:text-[11px]">
+                <span className="truncate">{t('events.badges.openForRegistration')}</span>
               </span>
-            </div>
+            ) : event.featured ? (
+              <span className="inline-flex min-w-0 items-center rounded-full bg-navy px-2.5 py-0.5 text-[10.5px] font-semibold text-white sm:px-2.5 sm:py-1 sm:text-[11px]">
+                <span className="truncate">{t('events.badges.featured')}</span>
+              </span>
+            ) : null}
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-white/70 bg-white/70 px-2.5 py-0.5 text-[10.5px] font-semibold text-navy sm:px-2.5 sm:py-1 sm:text-[11px]">
+              {dateLabel}
+            </span>
           </div>
+        </div>
 
-          {/* Event Heading & Summary */}
+        {/* Middle text zone: strictly bounded so long titles/descriptions can never overlap the footer */}
+        <div className="min-h-0 flex-1 overflow-hidden pt-3 sm:pt-3.5">
           <h3
             translate={event.keepTitleUntranslated ? 'no' : undefined}
-            className="mt-3 text-balance text-[16px] font-bold leading-snug text-navy sm:mt-3.5 sm:text-[18px]"
+            className="line-clamp-2 break-words text-[15.5px] font-bold leading-snug text-navy sm:text-[17px]"
           >
             {event.title[lang]}
           </h3>
-          <p className="mt-1.5 line-clamp-4 text-pretty text-[12.5px] leading-relaxed text-navy/90 sm:mt-2 sm:text-[13.5px]">
+          <p className="mt-1.5 line-clamp-3 break-words text-[12.5px] leading-relaxed text-navy/90 sm:mt-2 sm:text-[13.5px]">
             {event.description[lang]}
           </p>
         </div>
 
         {/* Bottom row: frosted divider sheen + Access Badge + Click Hint */}
-        <div className="pt-2.5">
+        <div className="shrink-0 pt-2.5">
           <div
             aria-hidden="true"
             className="mb-2.5 h-px w-full bg-gradient-to-r from-navy/15 via-navy/5 to-transparent"
           />
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <div className="flex items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold sm:px-3.5 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex min-w-0 items-center rounded-full px-2.5 py-1 text-[10.5px] font-bold sm:px-3 sm:py-1 sm:text-[11.5px] ${
                 event.accessType === 'open'
                   ? 'border border-white/80 bg-white/85 text-navy'
                   : 'border border-navy/25 bg-navy/10 text-navy'
               }`}
             >
-              {accessLabel}
+              <span className="truncate">{accessLabel}</span>
             </span>
 
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-navy transition-transform duration-200 group-hover:translate-x-0.5 sm:text-xs">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-bold text-navy transition-transform duration-200 group-hover:translate-x-0.5 sm:text-xs">
               <span>
                 {isOpenForRegistration
                   ? t('events.cardAction.register')
