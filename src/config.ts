@@ -20,6 +20,34 @@ export function stripBasePath(pathname: string): string {
   return clean || '/';
 }
 
+export function getEventRoutePath(eventId: string): string {
+  return `${SITE_CONFIG.routes.eventPrefix}/${encodeURIComponent(eventId)}`;
+}
+
+export function getEventAbsoluteUrl(eventId: string): string {
+  return `${window.location.origin}${toAppUrl(getEventRoutePath(eventId))}`;
+}
+
+export function extractEventIdFromLocation(routePath: string, search = ''): string | null {
+  const prefix = `${SITE_CONFIG.routes.eventPrefix}/`;
+  if (routePath.startsWith(prefix)) {
+    const raw = routePath.slice(prefix.length).split('/')[0]?.trim();
+    if (raw) {
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
+  }
+  if (search) {
+    const params = new URLSearchParams(search);
+    const qId = params.get('event')?.trim();
+    if (qId) return qId;
+  }
+  return null;
+}
+
 export const SITE_CONFIG = {
   shortName: 'EKC',
   clubNameAr: 'نادي الاقتصاد والمعرفة',
@@ -28,6 +56,7 @@ export const SITE_CONFIG = {
     home: '/',
     register: '/register',
     leaderDashboard: '/leader-portal',
+    eventPrefix: '/event',
   },
   googleSheets: {
     /**
