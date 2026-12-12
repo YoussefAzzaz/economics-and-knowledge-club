@@ -10,7 +10,15 @@ interface NavbarProps {
   onNavigateRegister: () => void;
 }
 
-const NAV_ITEMS = [
+const DESKTOP_NAV_ITEMS = [
+  { key: 'about', href: '#about' },
+  { key: 'goals', href: '#goals' },
+  { key: 'activities', href: '#activities' },
+  { key: 'events', href: '#events' },
+  { key: 'faq', href: '#faq' },
+] as const;
+
+const MOBILE_NAV_ITEMS = [
   { key: 'home', href: '#hero' },
   { key: 'about', href: '#about' },
   { key: 'goals', href: '#goals' },
@@ -56,12 +64,12 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
           : 'border-b border-transparent bg-transparent'
       }`}
     >
-      <div className="mx-auto flex h-20 max-w-showcase items-center justify-between gap-2 px-4 sm:px-6 lg:px-4 xl:px-6">
-        {/* Brand */}
+      <div className="mx-auto flex h-20 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-6 xl:px-8 2xl:px-10">
+        {/* Brand pushed cleanly to the outer side */}
         <a
           href="#hero"
           onClick={() => setMobileOpen(false)}
-          className="group inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 xl:gap-2.5"
+          className="group inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 xl:gap-3"
         >
           <BrandLogo
             alt={t('meta.logoAlt')}
@@ -70,7 +78,7 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
             priority
           />
           <span
-            className={`max-w-[148px] text-[13.5px] font-bold leading-snug transition-colors duration-200 sm:max-w-[220px] sm:text-base lg:max-w-[118px] lg:text-[12px] lg:leading-tight xl:max-w-[168px] xl:text-[14px] xl:leading-tight ${
+            className={`max-w-[165px] text-[13.5px] font-bold leading-snug transition-colors duration-200 sm:max-w-[240px] sm:text-base lg:max-w-[155px] lg:text-[13px] lg:leading-tight xl:max-w-[205px] xl:text-[14px] 2xl:max-w-none 2xl:whitespace-nowrap 2xl:text-[15px] ${
               solidBar ? 'text-navy group-hover:text-navy-light' : 'text-white'
             }`}
           >
@@ -78,17 +86,23 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
           </span>
         </a>
 
-        {/* Desktop Links */}
-        <nav aria-label={t('nav.brandName')} className="hidden min-w-0 lg:block">
-          <ul className="flex items-center gap-0">
-            {NAV_ITEMS.map((item) => (
+        {/* Option 2 + 4: Centered Floating Pill with Trimmed 5 Core Links & Generous Spacing */}
+        <nav aria-label={t('nav.brandName')} className="hidden lg:block">
+          <ul
+            className={`flex items-center gap-0.5 rounded-full border p-1 transition-colors duration-200 xl:gap-2 xl:px-2 xl:py-1.5 2xl:gap-3 2xl:px-2.5 ${
+              solidBar
+                ? 'border-navy/10 bg-navy-tint/65'
+                : 'border-white/20 bg-white/10 backdrop-blur-md'
+            }`}
+          >
+            {DESKTOP_NAV_ITEMS.map((item) => (
               <li key={item.key}>
                 <a
                   href={item.href}
-                  className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-1.5 py-2 text-[11.5px] font-medium tracking-tight transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent xl:px-1.5 xl:text-[13px] xl:tracking-normal ${
+                  className={`inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent xl:px-3 xl:text-[13px] 2xl:px-4 2xl:text-sm ${
                     solidBar
-                      ? 'text-body hover:bg-navy-tint/70 hover:text-navy'
-                      : 'text-white/90 hover:bg-white/10 hover:text-white'
+                      ? 'text-navy hover:bg-white hover:text-navy-light hover:shadow-[0_2px_8px_rgba(12,49,101,0.08)]'
+                      : 'text-white/95 hover:bg-white/15 hover:text-white'
                   }`}
                 >
                   {t(`nav.${item.key}`)}
@@ -98,8 +112,8 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
           </ul>
         </nav>
 
-        {/* Controls */}
-        <div className="flex shrink-0 items-center gap-1.5 xl:gap-2.5">
+        {/* Controls pushed cleanly to the opposite outer side with extra spacing */}
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3 lg:gap-3 xl:gap-4">
           <LanguageSwitcher isScrolled={solidBar} />
 
           {/* Desktop Orange CTA */}
@@ -110,7 +124,7 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
               setMobileOpen(false);
               onNavigateRegister();
             }}
-            className="hidden min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-accent px-3 py-2 text-xs font-bold text-navy shadow-[0_4px_14px_rgba(240,156,65,0.3)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex xl:px-4 xl:py-2.5 xl:text-sm"
+            className="hidden min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-navy shadow-[0_4px_14px_rgba(240,156,65,0.3)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 lg:inline-flex xl:px-5 xl:py-2.5 xl:text-sm"
           >
             {t('nav.joinCta')}
           </a>
@@ -150,7 +164,7 @@ export function Navbar({ onNavigateRegister }: NavbarProps) {
           >
             <nav aria-label={t('nav.brandName')}>
               <ul className="flex flex-col gap-1">
-                {NAV_ITEMS.map((item) => (
+                {MOBILE_NAV_ITEMS.map((item) => (
                   <li key={item.key}>
                     <a
                       href={item.href}

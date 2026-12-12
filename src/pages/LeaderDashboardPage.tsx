@@ -1013,19 +1013,29 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                         </span>
                       </div>
 
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy/10 pt-3">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy/10 pt-3">
                         <span className="text-xs text-body/80 tabular-nums">
                           {formatShortDate(row.timestamp, lang)}
                         </span>
 
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRecord(row)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3.5 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        >
-                          <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-                          <span>{t('dashboard.table.view')}</span>
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`inline-flex whitespace-nowrap items-center rounded-full px-2.5 py-1 text-[11px] ${statusBadgeClass(
+                              row.status
+                            )}`}
+                          >
+                            {translateChoiceValue(row.status, APPLICATION_STATUS_OPTIONS, lang)}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRecord(row)}
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-navy/15 bg-white px-3.5 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          >
+                            <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                            <span>{t('dashboard.table.view')}</span>
+                          </button>
+                        </div>
                       </div>
                     </article>
                   ))}
@@ -1131,14 +1141,24 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                           </td>
 
                           <td className="px-5 py-3.5 text-end align-top">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedRecord(row)}
-                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-navy/15 bg-navy-tint/60 px-3 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                            >
-                              <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-                              <span>{t('dashboard.table.view')}</span>
-                            </button>
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <span
+                                className={`inline-flex whitespace-nowrap items-center rounded-full px-2.5 py-1 text-xs ${statusBadgeClass(
+                                  row.status
+                                )}`}
+                              >
+                                {translateChoiceValue(row.status, APPLICATION_STATUS_OPTIONS, lang)}
+                              </span>
+
+                              <button
+                                type="button"
+                                onClick={() => setSelectedRecord(row)}
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-navy/15 bg-navy-tint/60 px-3 py-1.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-navy hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                              >
+                                <Eye className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                                <span>{t('dashboard.table.view')}</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1222,7 +1242,7 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
             className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-navy/15 bg-white shadow-[0_24px_64px_rgba(12,49,101,0.3)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-navy-tint bg-white px-6 py-5">
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-navy-tint bg-white px-6 py-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wide text-accent">
                   {t('dashboard.modal.title')}
@@ -1232,38 +1252,20 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
                 </h2>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedRecord(null)}
-                aria-label={t('dashboard.modal.close')}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-navy/15 bg-navy-tint/60 text-navy transition-colors hover:bg-navy-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              <span
+                className={`inline-flex items-center rounded-full px-3.5 py-1 text-xs ${statusBadgeClass(
+                  selectedRecord.status
+                )}`}
               >
-                <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-              </button>
+                {translateChoiceValue(
+                  selectedRecord.status,
+                  APPLICATION_STATUS_OPTIONS,
+                  lang
+                )}
+              </span>
             </div>
 
             <div className="space-y-6 p-6">
-              {/* Approval Status Controls inside Modal */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-navy/15 bg-navy-tint/35 p-4">
-                <div>
-                  <p className="text-xs font-semibold text-body/80">
-                    {t('dashboard.modal.status')}
-                  </p>
-                  <span
-                    className={`mt-1.5 inline-flex items-center rounded-full px-3 py-1 text-xs ${statusBadgeClass(
-                      selectedRecord.status
-                    )}`}
-                  >
-                    {translateChoiceValue(
-                      selectedRecord.status,
-                      APPLICATION_STATUS_OPTIONS,
-                      lang
-                    )}
-                  </span>
-                </div>
-
-                {renderStatusActions(selectedRecord)}
-              </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl bg-navy-tint/45 p-4">
@@ -1421,7 +1423,9 @@ export function LeaderDashboardPage({ onNavigateHome }: LeaderDashboardPageProps
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-navy-tint bg-navy-tint/30 px-6 py-4">
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-navy-tint bg-white px-6 py-4">
+              {renderStatusActions(selectedRecord)}
+
               <button
                 type="button"
                 onClick={() => setSelectedRecord(null)}
